@@ -7,13 +7,22 @@ const OY = 13, MID = CHEST_Y - OY;     // poses are drawn on their own ruler, ch
 export const FLUTTER = 4;             // wind frames per pose
 export const BANKS = [-1, -0.5, 0, 0.5, 1];
 
+// One sole, heel first, big toe on the inner side. Mirrored for the other foot.
+const SOLE = [
+  '..slsd...', '.slppsd..', '.sppppd..', '.sppppd..', '.ssppsd..', '..sllsd..', '..sllsd..', '..sllssd.',
+  '.ssllssd.', '.sppppsd.', 'sppppppsd', 'sppppppsd', 'ssppppssd', 'ddddddsll', 'll.l.l.ls', 'll.l.s...', 'ls.......',
+];
+
 const C = {
   ink: '#08060c', cloak: '#0f0c14', cloakM: '#1a1623', cloakL: '#2c2539', rim: '#6d6088',
   star: '#b9b2dc', hatD: '#15111d', hat: '#241d32', hatL: '#43375c', band: '#7e4cc0', buckle: '#c9b27a',
-  skin: '#d2a07c', skinD: '#96664c', skinL: '#edc6a0',
+  skin: '#d2a07c', skinD: '#96664c', skinL: '#edc6a0', sole: '#c27a62',
+  robeD: '#24172c', robe: '#38253f', robeL: '#553a5e', trim: '#8a744c', trimD: '#5c4b34',
   hair: ['#4f2a22', '#74402f', '#966049', '#61332a', '#b3a79c'],
-  wood: '#6b4a2e', woodL: '#a27a4c', woodD: '#3f2a1c', straw: '#a98f5e', strawD: '#6e5a38', strawL: '#d6bf88',
+  wood: '#6b4a2e', woodL: '#a27a4c', woodD: '#3f2a1c', straw: '#8a6f42', strawD: '#5a4529', strawL: '#b0945c',
 };
+
+const SOLE_TONES = { s: C.skin, l: C.skinL, d: C.skinD, p: C.sole };
 
 function frame({ bank = 0, ph = 0, pose = 'fly', dissolve = 0 }) {
   const p = new Px(TW, TH), cx = CHEST_X, w = ph / FLUTTER * Math.PI * 2;
@@ -28,28 +37,40 @@ function frame({ bank = 0, ph = 0, pose = 'fly', dissolve = 0 }) {
   p.limb([at(2, -10), at(-0.4, -5), at(-1.8, 4), at(0.2, 16), at(-1, 30), at(0, 48)], 0.7, 0.7, C.woodL);
   p.limb([at(0.2, -4), at(-3.8, -7.6)], 1.1, 0.5, C.woodD);
   for (let i = -5; i <= 5; i++) {
-    const tip = 69 + (i & 1) * 2.4 - Math.abs(i) * 1.1 + Math.sin(w + i) * 0.9;
-    p.limb([at(i * 0.4, 51), at(i * 1.1, 58), at(i * 1.25, tip)], 1.5, 0.6, [C.strawD, C.straw, C.strawL][(i + 6) % 3]);
+    const tip = 72 + (i & 1) * 2.4 - Math.abs(i) * 1.3 + Math.sin(w + i) * 0.9;
+    p.limb([at(i * 0.4, 51), at(i * 0.8, 58), at(i * 0.85, tip)], 1.4, 0.6, [C.strawD, C.straw, C.strawL][(i + 6) % 3]);
   }
   for (const y of [50.5, 53.5]) p.limb([at(-2.8, y), at(3.2, y)], 1, 1, y < 52 ? C.band : C.woodD);
 
-  // astride it: knees out, bare calves and feet streaming behind
-  for (const s of [-1, 1]) {
-    const kick = Math.sin(w + s * 1.4) * 1.1, sp = hurt ? 5 : 0;
-    const hip = at(s * 4, 36), knee = at(s * (8.6 + sp * 0.6), 42), ankle = at(s * (9.4 + sp) + kick * 0.6, 55), ball = at(s * (11 + sp) + kick, 61.5);
-    p.limb([hip, knee], 3.2, 2.7, C.skinD);
-    p.limb([[hip[0] - 0.6, hip[1] - 0.6], [knee[0] - 0.6, knee[1] - 0.6]], 2.2, 1.8, C.skin);
-    p.limb([knee, [(knee[0] + ankle[0]) / 2 + s, (knee[1] + ankle[1]) / 2 - 1], ankle], 2.7, 1.5, C.skinD);
-    p.limb([[knee[0] - 0.7, knee[1]], [(knee[0] + ankle[0]) / 2 + s - 0.7, (knee[1] + ankle[1]) / 2 - 1], [ankle[0] - 0.6, ankle[1]]], 1.8, 0.8, C.skin);
-    p.set(knee[0] - 1, knee[1] - 1, C.skinL); p.set(knee[0], knee[1] - 1, C.skinL);
-    // sole: heel, arch, ball, then five toes
-    p.ell(ankle[0], ankle[1] + 1.6, 2.1, 2.1, C.skin);
-    p.limb([[ankle[0], ankle[1] + 2], ball], 1.7, 2.7, C.skin);
-    p.limb([[ankle[0] + s * 1.3, ankle[1] + 3], [ball[0] + s * 1.6, ball[1] - 1]], 0.6, 0.6, C.skinD);
-    p.set(ankle[0] - 1, ankle[1] + 1, C.skinL); p.ell(ball[0] - 0.4, ball[1] - 0.4, 1.4, 1, C.skinL);
-    for (let i = 0; i < 5; i++) p.set(ball[0] - s * 2.4 + s * i * 1.2, ball[1] + 3 - i * 0.45, i % 2 ? C.skinD : C.skinL);
-    p.set(ball[0] - s * 2.4, ball[1] + 2, C.skin);
+  // the soles of her bare feet, trailing either side of the bristles
+  for (const sd of [-1, 1]) {
+    const kick = Math.sin(w + sd * 1.4) * 1.1, sp = hurt ? 3 : flare ? 1 : 0;
+    const [fx, fy] = at(sd * (9.6 + sp) + kick * 0.4, 51 + kick * 0.6).map(Math.round);
+    const px = [];
+    SOLE.forEach((row, r) => {
+      const slip = Math.round(-bank * r * 0.2);
+      for (let c = 0; c < row.length; c++) if (row[c] !== '.') px.push([fx + sd * (c - 4) + slip, fy + r, SOLE_TONES[row[c]]]);
+    });
+    // inked all round, so skin and toes stay clear of the straw
+    for (const [x, y] of px) for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) p.set(x + dx, y + dy, C.ink);
+    for (const [x, y, tone] of px) p.set(x, y, tone);
   }
+
+  // long robe, gathered over the broom and falling to her ankles
+  const rw = flare ? 1.15 : hurt ? 1.1 : 1;
+  const rHalf = y => (8.5 + (y - 28) * 0.21) * (1 + (rw - 1) * Math.min(1, (y - 28) / 20));
+  const rl = [], rr = [], rh = [];
+  for (let y = 28; y <= 49; y += 3) { rl.push(at(-rHalf(y), y)); rr.unshift(at(rHalf(y), y)); }
+  for (let n = 0; n <= 12; n++) {
+    const k = n / 6 - 1;
+    rh.push(at(k * rHalf(50), 51 + Math.sin(w + n * 1.1) * 0.9 + (n % 3 === 1 ? 2 : 0) + (1 - Math.abs(k)) * 1.5));
+  }
+  p.poly([...rl, ...rh, ...rr], (x, py) => {
+    const y = py - OY, k = (x - X(y)) / rHalf(y);
+    const fold = Math.sin(k * 7.5 + Math.sin(w + y * 0.1) * 0.35) - Math.abs(k) * 0.25;
+    if (y > 48.8 + (1 - Math.abs(k)) * 1.5 && y < 50 + (1 - Math.abs(k)) * 1.5) return fold > -0.4 ? C.trim : C.trimD;
+    return Math.abs(k) < 0.1 ? C.robeD : fold > 0.5 ? C.robeL : fold > -0.4 ? C.robe : C.robeD;
+  });
 
   // cloak with a torn hem
   const wide = flare ? 1.5 : hurt ? 1.2 : 1;
@@ -59,7 +80,7 @@ function frame({ bank = 0, ph = 0, pose = 'fly', dissolve = 0 }) {
   const hem = [];
   for (let i = 0; i <= 10; i++) {
     const k = i / 5 - 1, tear = i % 2 ? 0 : 5 + hash(i, 7) * 6;
-    const y = 38 + tear * 0.75 + k * k * 4 + Math.sin(w + i * 1.3) * 1.3;
+    const y = 35 + tear * 0.7 + k * k * 4 + Math.sin(w + i * 1.3) * 1.3;
     hem.push(at(k * half(38) * (0.98 + 0.1 * Math.sin(w + i)), y));
   }
   const right = [];
@@ -116,7 +137,7 @@ function frame({ bank = 0, ph = 0, pose = 'fly', dissolve = 0 }) {
   p.set(hx, hy - 1.6, C.buckle); p.set(hx + 1, hy - 1.6, C.buckle); p.set(hx, hy - 0.6, C.buckle);
 
   // cold rim light so the black cloak never sinks into the background
-  const keep = new Set([...C.hair, C.skin, C.skinL, C.skinD, C.straw, C.strawL, C.strawD]);
+  const keep = new Set([...C.hair, C.skin, C.skinL, C.skinD, C.straw, C.strawL, C.strawD, C.trim, C.sole]);
   const lit = (x, y) => keep.has(p.get(x, y)) ? null : C.rim;
   p.rim(lit, -1, 0);
   p.outline(C.ink);
