@@ -1,3 +1,4 @@
+import { Store } from '../js/store.js';
 // Run with: node --test "tests/*.test.mjs"
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -194,4 +195,45 @@ test('the last fight ends on foot, then the game has no further stage', () => {
   for (let i = 0; i < 600 && !g.cleared; i++) g.tick({ dx: 0, dy: 0 });
   assert.ok(g.cleared);
   assert.ok(!g.nextStage());
+});
+
+test('a finger moves Tanith by its travel, never faster than the touch limit', () => {
+  const g = empty(), p = g.player, x = p.x, drag = { x: 60, y: 0 };
+  g.tick({ dx: 0, dy: 0, drag });
+  assert.ok(p.x - x <= CFG.touch.speed + 1e-9);
+  for (let i = 0; i < 40; i++) g.tick({ dx: 0, dy: 0, drag });
+  assert.ok(Math.abs(p.x - x - 60) < 0.01);
+  // pushing on past the edge leaves nothing to undo
+  drag.x = 900;
+  for (let i = 0; i < 200; i++) g.tick({ dx: 0, dy: 0, drag });
+  assert.equal(p.x, CFG.player.bounds.right);
+  assert.equal(drag.x, 0);
+});
+
+test('reaching a phase of the last boss moves the checkpoint there', () => {
+  const g = new Game(); g.invincible = true;
+  g.start(4, 1);
+  for (let i = 0; i < 600 && !(g.boss && !g.boss.immune); i++) g.tick({ dx: 0, dy: 0 });
+  g.boss.hp = g.boss.maxHp * 0.6;
+  for (let i = 0; i < 5; i++) g.tick({ dx: 0, dy: 0 });
+  assert.equal(g.stage.marks[g.checkpoint].name, 'PHASE 2');
+});
+
+test('scores and options survive a reload, damage and refusal', () => {
+  const mem = { d: {}, getItem(k) { return this.d[k] ?? null; }, setItem(k, v) { this.d[k] = v; } };
+  const a = new Store(mem);
+  for (const n of [300, 900, 100, 500, 700, 200]) a.record('hard', n, 2);
+  a.options.music = 4; a.save();
+  const b = new Store(mem);
+  assert.deepEqual(b.scores.hard.map(r => r.score), [900, 700, 500, 300, 200]);
+  assert.equal(b.options.music, 4);
+  assert.equal(b.record('hard', 50, 1), -1);
+  for (const bad of ['{', 'null', '{"options":7,"scores":{"easy":"x","hard":[null,{"score":"9"}]}}', '{"options":{"music":99,"difficulty":"toString","shake":"no"}}']) {
+    mem.d['sternenhexe-tanith'] = bad;
+    const c = new Store(mem);
+    assert.ok(c.options.music <= 10 && c.options.shake === true);
+    assert.equal(c.best(c.options.difficulty), 0);
+  }
+  const shut = new Store({ getItem() { throw new Error('no'); }, setItem() { throw new Error('no'); } });
+  assert.equal(shut.record('easy', 10, 1), 0);
 });

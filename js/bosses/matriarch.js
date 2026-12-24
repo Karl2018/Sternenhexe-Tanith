@@ -71,7 +71,7 @@ const ATTACKS = {
     const side = (n + e.cycle) % 2 ? 1 : -1, el = (n + e.cycle) % 2 ? ICE : FIRE;
     const x0 = W / 2 - side * 250, x1 = W / 2 + side * 250, y0 = 150, y1 = 270;
     if (k === 28) {
-      g.obstacles.push(new Lightning({ x0, y0, x1, y1, warn: P.warn, strike: P.cross, r: P.radius, wake: true }));
+      g.obstacles.push(new Lightning({ x0, y0, x1, y1, warn: P.warn, strike: P.cross - 5, r: P.radius, wake: true }));
       e.passEl = el;
     }
     const f = k - 28 - P.warn;

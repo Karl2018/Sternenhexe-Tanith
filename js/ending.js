@@ -93,7 +93,8 @@ export class Ending {
       }
       if (t >= END) {
         text(g, `FINAL SCORE ${this.score}`, W / 2, 262, VIOLET, 0.5, 2);
-        if (t % 60 < 40) text(g, 'PRESS Z', W / 2, 296, BONE, 0.5);
+        if (t % 60 < 40) text(g, this.go, W / 2, 312, BONE, 0.5);
+        if (this.place >= 0) text(g, this.place ? `PLACE ${this.place + 1} IN THE HIGH SCORES` : 'A NEW BEST', W / 2, 286, VIOLET, 0.5);
       }
     }
     const black = t < 90 ? 1 - t / 90 : 0;

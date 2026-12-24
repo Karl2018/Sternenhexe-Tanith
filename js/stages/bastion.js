@@ -59,12 +59,12 @@ export function bastion() {
   gate(1380, 130, 110, { left: [[60, ICE, 40]], right: [[300, ICE, 40]] });
 
   // -- SLIDING STONES: the gap moves, with a warning
-  gate(1680, 50, 100, { to: 210, right: [[290, FIRE, 40]] });
-  gate(1910, 210, 100, { to: 60, left: [[70, ICE, 40]] });
+  gate(1680, 50, 116, { to: 200, right: [[290, FIRE, 40]] });
+  gate(1910, 200, 112, { to: 70, left: [[70, ICE, 40]] });
   gargoyle(2110, -1, FIRE);
   gargoyle(2150, 1, FIRE);
-  jaws(2240, 180, 250, 96);
-  gate(2480, 230, 100, { to: 90, left: [[120, FIRE, 40], [190, FIRE, 98]] });
+  jaws(2240, 180, 250, 112);
+  gate(2480, 224, 110, { to: 96, left: [[120, FIRE, 40], [190, FIRE, 98]] });
   gate(2720, 40, 104, { to: 170, right: [[200, ICE, 40], [310, ICE, 98]] });
 
   // -- THE GARRISON: fire, then ice, with cover drifting by

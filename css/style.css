@@ -2,20 +2,62 @@ html, body {
   margin: 0;
   height: 100%;
   overflow: hidden;
+  overscroll-behavior: none;
   background: #000;
   color: #cfc6b4;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
 }
 body {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   display: flex;
   align-items: center;
   justify-content: center;
 }
+body.touch.portrait { align-items: flex-start; }
 canvas {
   display: block;
   outline: none;
   image-rendering: -moz-crisp-edges;
   image-rendering: pixelated;
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
 }
+
+/* Touch buttons sit outside the picture: below it upright, beside it sideways.
+   --b is set by the page to fit the free space. */
+#touch { display: none; }
+#touch.show { display: block; }
+#touch button {
+  position: fixed;
+  width: var(--b, 88px);
+  height: var(--b, 88px);
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: #15121a;
+  border: 2px solid #4a4152;
+  border-radius: 14px;
+  touch-action: none;
+}
+#touch button.on { background: #2b2436; border-color: #a45cff; }
+#touch button.ready { border-color: #a45cff; }
+#touch button canvas { width: 66%; height: 66%; pointer-events: none; }
+#touch #t-pause { width: 48px; height: 48px; opacity: 0.8; }
+
+#touch { --s: calc(env(safe-area-inset-right) + 14px); --p: calc(env(safe-area-inset-left) + 14px); --d: calc(env(safe-area-inset-bottom) + 12px); }
+.portrait #t-switch { right: var(--s); bottom: var(--d); }
+.portrait #t-burst { right: calc(var(--s) + var(--b, 88px) + 12px); bottom: var(--d); }
+.portrait #t-pause { left: var(--p); bottom: var(--d); }
+.portrait.left #t-switch { left: var(--p); right: auto; }
+.portrait.left #t-burst { left: calc(var(--p) + var(--b, 88px) + 12px); right: auto; }
+.portrait.left #t-pause { right: var(--s); left: auto; }
+.landscape #t-switch { right: var(--s); bottom: calc(var(--d) + 20px); }
+.landscape #t-burst { right: var(--s); bottom: calc(var(--d) + 34px + var(--b, 88px)); }
+.landscape #t-pause { left: var(--p); top: 14px; }
+.landscape.left #t-switch, .landscape.left #t-burst { left: var(--p); right: auto; }
+.landscape.left #t-pause { right: var(--s); left: auto; }

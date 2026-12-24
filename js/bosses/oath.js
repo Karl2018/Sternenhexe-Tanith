@@ -80,7 +80,7 @@ const ATTACKS = {
     if (k === up) {
       const side = (n + e.cycle) % 2 ? 1 : -1, y = Math.max(210, Math.min(400, g.player.y));
       e.lane = { side, y, el: (n + e.cycle) % 2 ? ICE : FIRE };
-      g.obstacles.push(new Lightning({ x0: W / 2 - side * 290, y0: y, x1: W / 2 + side * 290, y1: y, warn: P.warn, strike: P.cross, r: P.radius, wake: true }));
+      g.obstacles.push(new Lightning({ x0: W / 2 - side * 290, y0: y, x1: W / 2 + side * 290, y1: y, warn: P.warn, strike: P.cross - 7, r: P.radius, wake: true }));
       g.sfx('roar');
     }
     const { side, y, el } = e.lane, f = k - up - P.warn;
@@ -89,7 +89,7 @@ const ATTACKS = {
       const x = W / 2 + side * (-290 + 580 * f / P.cross);
       e.fly = { x, y, side };
       if (f === 4) { g.sfx('gust'); g.shake(CFG.fx.shakeRoar); }
-      if (f % 2 === 0 && x > 6 && x < W - 6) g.shots.fire(x, 100, DOWN, P.fall * g.diff.speed, el);
+      if (f % 3 === 0 && x > 6 && x < W - 6) g.shots.fire(x, 100, DOWN, P.fall * g.diff.speed, el);
     }
     return false;
   }, end(e) { e.away = 0; e.fly = null; e.passTell = null; } },
@@ -186,6 +186,7 @@ TYPES.oath = {
     if (intro >= 1 && stepPhase(e, game, S)) {
       game.obstacles.length = 0;
       e.away = 0; e.fly = null; e.passTell = null; e.breathing = null;
+      game.checkpoint = 1 + e.phase;          // a continue resumes at this phase
       if (e.phase === 2) {
         e.falling = true; e.fallT = 0; e.immune = true; e.harmless = true; e.limbs = null; e.tell = null;
         e.fromY = e.y; game.music = null; game.sfx('kill');

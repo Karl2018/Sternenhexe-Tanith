@@ -212,11 +212,12 @@ function saints() {
 /* ---------- lightning ---------- */
 
 const STORM = ['#fffdf0', '#f3ecb4', '#8d8656'];   // sickly pale yellow: never fire, never ice
-export function drawLightning(g, o) {
+export function drawLightning(g, o, calm = false) {
   if (!o.shown) return;
   const [x0, y0, x1, y1] = o.segs[0], t = o.age - o.delay, L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(3, Math.round(L / 15));
   const nx = -(y1 - y0) / L, ny = (x1 - x0) / L, live = t >= o.warn, pts = [];
-  const jag = live ? 4.5 : 3, beat = live ? o.age >> 1 : o.age >> 2;
+  // reduced flashing: the same warning and bolt, but holding still
+  const jag = live ? 4.5 : 3, beat = calm ? 0 : live ? o.age >> 1 : o.age >> 2;
   for (let i = 0; i <= n; i++) {
     const d = i === 0 || i === n ? 0 : (hash(i, beat, 21) - 0.5) * 2 * jag;
     pts.push([x0 + (x1 - x0) * i / n + nx * d, y0 + (y1 - y0) * i / n + ny * d]);
@@ -231,15 +232,16 @@ export function drawLightning(g, o) {
   if (o.wake) {                                    // the matriarch's path: a wide dashed lane
     if (live) return;
     for (const s of [-1, 1]) for (let i = 0; i < L; i += 3) if ((i + o.age * 2) % 18 < 10) {
-      g.fillStyle = o.age % 8 < 5 ? STORM[1] : STORM[2];
+      g.fillStyle = calm || o.age % 8 < 5 ? STORM[1] : STORM[2];
       g.fillRect(Math.round(x0 + (x1 - x0) * i / L + nx * s * o.r), Math.round(y0 + (y1 - y0) * i / L + ny * s * o.r), 2, 2);
     }
     return;
   }
+  if (live && calm) { line('#1b1a14', 9); line(STORM[2], 7); line(STORM[1], 4); return; }
   if (live) { line('#1b1a14', 11); line(STORM[2], 8); line(STORM[1], 5); line(STORM[0], 3); return; }
   // the warning is always visible, it only flickers between dim and bright
   line('#0c0b0c', 3);
-  line(o.age % 7 < 4 || t > o.warn - 10 ? STORM[1] : '#b9b07a', t > o.warn - 10 ? 2 : 1);
+  line(calm || o.age % 7 < 4 || t > o.warn - 10 ? STORM[1] : '#b9b07a', t > o.warn - 10 ? 2 : 1);
 }
 
 export function buildSky() {
@@ -281,7 +283,7 @@ export function buildSky() {
         const h = L.img.height, y = Math.floor(scroll * L.speed / CFG.scroll) % h;
         for (let o = y - h; o < H; o += h) if (o + h > 0) g.drawImage(L.img, 0, o);
         // distant sheet lightning sits behind the saints
-        if (i === 0 && game.flash > 0) { g.fillStyle = `rgba(150,150,120,${(r.calm ? 0.015 : 0.05) * game.flash})`; g.fillRect(0, 0, W, H); }
+        if (i === 0 && game.flash > 0 && !r.calm) { g.fillStyle = `rgba(150,150,120,${0.05 * game.flash})`; g.fillRect(0, 0, W, H); }
       });
     },
     // rain leans before the wind pushes
@@ -295,9 +297,9 @@ export function buildSky() {
       }
     },
     wall() {},
-    obstacle(g, o) {
+    obstacle(g, o, r) {
       if (o.cloud) { g.drawImage(A.cloud[o.x1 < W / 2 ? 0 : 1], Math.round(o.x) - 48, Math.round(o.y) - 23); return; }
-      drawLightning(g, o);
+      drawLightning(g, o, r.calm);
     },
     enemies: {
       harpy(g, e, r) {
@@ -316,7 +318,7 @@ export function buildSky() {
         if (e.tell) r.tell(g, e.mx + e.dir * 6, e.my, e.tell);
       },
       matriarch(g, e, r) {
-        const x = Math.round(e.x), y = Math.round(e.y), flash = e.flash && e.t % 4 < 2;
+        const x = Math.round(e.x), y = Math.round(e.y), flash = false;    // far too large to flash
         if (e.away < 1) {
           matriarch(g, x, y, e.dying ? e.t * 0.4 : e.t, flash, e.dying ? 0.7 : 1);
           if (!e.dying || e.dyT % 10 < 5) {

@@ -35,6 +35,8 @@ export class Renderer {
     this.builders = { range: () => this.buildRange(), gallowwood: buildGallowwood, bastion: buildBastion, sky: buildSky, oath: buildOath };
     this.themes = {};
     this.calm = false;        // reduced flashing
+    this.shake = true;
+    this.touch = false; this.side = 'right';
     this.resize();
     window.addEventListener('resize', () => this.resize());
   }
@@ -42,18 +44,26 @@ export class Renderer {
   // Fit the window. Use a whole-number scale when that costs little size, so
   // every game pixel is exactly the same size on screen.
   resize() {
-    const dpr = window.devicePixelRatio || 1;
-    const fit = Math.min(window.innerWidth * dpr / W, window.innerHeight * dpr / H);
+    const dpr = window.devicePixelRatio || 1, cs = getComputedStyle(document.body), px = k => parseFloat(cs[k]) || 0;
+    let w = window.innerWidth - px('paddingLeft') - px('paddingRight'), h = window.innerHeight - px('paddingTop') - px('paddingBottom');
+    const tall = h > w, full = tall ? h : w;
+    if (this.touch) tall ? h -= CFG.touch.bar : w -= CFG.touch.bar * 2;     // room for the buttons
+    const fit = Math.min(w * dpr / W, h * dpr / H);
     const whole = Math.floor(fit);
     const scale = whole >= 1 && whole / fit > 0.9 ? whole : fit;
     this.canvas.style.width = `${W * scale / dpr}px`;
     this.canvas.style.height = `${H * scale / dpr}px`;
+    const free = tall ? full - H * scale / dpr : (full - W * scale / dpr) / 2;
+    const c = document.body.classList;
+    c.toggle('touch', this.touch); c.toggle('left', this.side === 'left');
+    c.toggle('portrait', tall); c.toggle('landscape', !tall);
+    document.body.style.setProperty('--b', `${Math.round(Math.max(72, Math.min(112, free - 28, tall ? w * 0.26 : 112)))}px`);
   }
 
   theme(id) { return this.themes[id] ??= this.builders[id](); }
 
   // Draw order matters: enemy shots go over everything except menus.
-  draw(game, { hud, showPlayer = true, showHitboxes = false, moving = true } = {}) {
+  draw(game, { hud, showPlayer = true, showHitboxes = false, moving = true, dot = false } = {}) {
     const g = this.ctx;
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.imageSmoothingEnabled = false;
@@ -61,11 +71,11 @@ export class Renderer {
     theme.backdrop(g, game.scroll, game, this);
     theme.motes ? theme.motes(g, game) : this.drawMotes(g, game);
 
-    const sh = moving ? game.shakeAmt : 0;
+    const sh = moving && this.shake ? game.shakeAmt : 0;
     g.setTransform(1, 0, 0, 1, Math.round((Math.random() - 0.5) * sh * 2), Math.round((Math.random() - 0.5) * sh * 2));
     this.t = game.t;
     for (const e of game.enemies) if (e === game.boss) theme.enemies[e.type](g, e, this);
-    for (const o of game.obstacles) o.wall ? theme.wall(g, o) : o.cloud || o.bolt ? theme.obstacle(g, o) : this.drawBranch(g, o);
+    for (const o of game.obstacles) o.wall ? theme.wall(g, o) : o.cloud || o.bolt ? theme.obstacle(g, o, this) : this.drawBranch(g, o);
     for (const e of game.enemies) if (e !== game.boss) theme.enemies[e.type](g, e, this);
     this.drawBolts(g, game);
     this.drawParticles(g, game.particles);
@@ -74,7 +84,7 @@ export class Renderer {
     g.setTransform(1, 0, 0, 1, 0, 0);
     hud?.(g);
     this.drawShots(g, game.shots);
-    if (game.player.alive && game.player.focus) this.drawHitDot(g, game);
+    if (showPlayer && game.player.alive && (dot || game.player.focus)) this.drawHitDot(g, game);
     if (showHitboxes) this.drawHitboxes(g, game);
   }
 
@@ -90,7 +100,7 @@ export class Renderer {
 
   // Dark wood always hurts and cannot be cut. Pale wood is brittle.
   drawBranch(g, o) {
-    const pal = o.flash ? STRUCK : o.thin ? BRITTLE : o.creaking && o.age % 12 < 6 ? WOOD_WARN : WOOD;
+    const pal = o.flash && !this.calm ? STRUCK : o.thin ? BRITTLE : o.creaking && o.age % 12 < 6 ? WOOD_WARN : WOOD;
     stampSegs(g, o.segs, pal);
   }
 
@@ -152,10 +162,10 @@ export class Renderer {
 
   drawPlayer(g, p, game) {
     const t = game.t;
-    if (p.invuln > 0 && p.hitFx === 0 && Math.floor(t / 4) % 2) return this.drawAura(g, p, t);
+    if (p.invuln > 0 && p.hitFx === 0 && Math.floor(t / (this.calm ? 14 : 4)) % 2) return this.drawAura(g, p, t);
     const T = this.tanith, ph = Math.floor(t / 6) % FLUTTER;
     let img;
-    if (p.hitFx > 18) img = T.hitFlash;
+    if (p.hitFx > 18 && !this.calm) img = T.hitFlash;
     else if (p.hitFx > 0) img = T.hit;
     else if (p.switchFx > 3) img = T.sw[ph];
     else {
@@ -202,7 +212,7 @@ export class Renderer {
   drawHitDot(g, game) {
     const x = Math.round(game.player.x), y = Math.round(game.player.y);
     g.fillStyle = '#0a080c'; g.fillRect(x - 4, y - 3, 8, 6); g.fillRect(x - 3, y - 4, 6, 8);
-    g.fillStyle = game.t % 16 < 8 ? '#ffffff' : '#ff5fa8'; g.fillRect(x - 2, y - 2, 4, 4);
+    g.fillStyle = this.calm || game.t % 16 < 8 ? '#ffffff' : '#ff5fa8'; g.fillRect(x - 2, y - 2, 4, 4);
   }
 
   drawHitboxes(g, game) {

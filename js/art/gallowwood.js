@@ -148,7 +148,6 @@ function stagBody() {
 
 const CHAR = ['#0a0607', '#3a201a', '#5b2f20', '#c4501c'];
 const RIME = ['#0a1018', '#44596a', '#7c97a8', '#d5e6ee'];
-const HURT = ['#0a080c', '#d9c9f2', '#d9c9f2', '#ffffff'];
 
 /* ---------- scenery ---------- */
 
@@ -302,7 +301,6 @@ export function buildGallowwood() {
       },
       stag(g, e, r) {
         const breathe = Math.sin(e.t * 0.03) * 2, x = Math.round(e.x), y = Math.round(e.y);
-        const flash = e.flash && e.t % 4 < 2;
         // the body lags behind the head so its weight shows
         g.drawImage(A.body.img, Math.round(180 + (e.x - 180) * 0.55) - 150, Math.round(y - e.oy * 0.55 - 112 - BODY_UP + breathe));
         // offerings still swinging from the antlers
@@ -314,10 +312,10 @@ export function buildGallowwood() {
           g.fillStyle = '#7a6a54'; g.fillRect(Math.round(hx + sw) - 2, y + oy + len + 1, 2, 10);
         }
         const hot = e.tell && e.tell.el !== ICE, cold = e.tell && e.tell.el !== FIRE;
-        stampSegs(g, antler(e, -1), flash ? HURT : hot && e.t % 8 < 4 ? ['#0a0607', '#6b2a16', '#a8431a', '#ff9a3c'] : CHAR);
-        stampSegs(g, antler(e, 1), flash ? HURT : cold && e.t % 8 < 4 ? ['#0a1018', '#6b8ea6', '#a9cfe2', '#ffffff'] : RIME);
-        put(g, A.jaw, flash, x - 20, y + 48 + e.jaw * 1.6);
-        put(g, A.head, flash, x - STAG_AX, y - STAG_AY);
+        stampSegs(g, antler(e, -1), hot && e.t % 8 < 4 ? ['#0a0607', '#6b2a16', '#a8431a', '#ff9a3c'] : CHAR);
+        stampSegs(g, antler(e, 1), cold && e.t % 8 < 4 ? ['#0a1018', '#6b8ea6', '#a9cfe2', '#ffffff'] : RIME);
+        put(g, A.jaw, false, x - 20, y + 48 + e.jaw * 1.6);
+        put(g, A.head, false, x - STAG_AX, y - STAG_AY);
         // eyes: ember and frost
         const eye = (ox, c, hot2) => {
           g.fillStyle = c[1]; g.fillRect(x + ox - 2, y - 5, 4, 3);

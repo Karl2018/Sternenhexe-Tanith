@@ -240,7 +240,7 @@ export function buildOath() {
     else if (e.tell) a = 1.05 - 2.4 * e.tell.k;                          // raises the blade before a cut
     const behind = Math.sin(a) < 0;
     if (behind) sword(g, hx, y + 2, a, t);
-    put(g, A.knight[f], e.flash && t % 4 < 2, x - KX, y - KY);
+    put(g, A.knight[f], false, x - KX, y - KY);
     if (!behind) sword(g, hx, y + 2, a, t);
     if (e.swing > 9) {                                                    // the cut hangs in the air
       g.fillStyle = STEEL[1];
@@ -284,7 +284,7 @@ export function buildOath() {
       }
     },
     wall() {},
-    obstacle(g, o) {
+    obstacle(g, o, r) {
       if (o.spear) {
         if (!o.shown) return;
         const [x0, y0, x1, y1] = o.segs[0], c = Math.cos(o.a), s = Math.sin(o.a);
@@ -297,7 +297,7 @@ export function buildOath() {
         stampSegs(g, [[x0, y0, x1 - c * 12, y1 - s * 12, 2, 2], [x1 - c * 13, y1 - s * 13, x1, y1, 5, 0.6]], [INK, '#8d8980', STEEL[1], STEEL[0]], false);
         return;
       }
-      if (o.slash == null) return drawLightning(g, o);
+      if (o.slash == null) return drawLightning(g, o, r.calm);
       const [x0, y0, x1, y1] = o.segs[0], t = o.age - o.delay;
       if (t < o.warn) {
         const last = t > o.warn - 10;
@@ -307,7 +307,7 @@ export function buildOath() {
     },
     enemies: {
       oath(g, e, r) {
-        const t = e.t, flash = e.flash && t % 4 < 2;
+        const t = e.t, flash = false;          // far too large to flash
         if (e.onFoot) { onFoot(g, e); if (e.tell && !e.dying) r.tell(g, e.x, e.y - 48, e.tell); return; }
         const rider = () => {
           const x = Math.round(e.kx), y = Math.round(e.ky), s = A.knight[Math.floor(t / 7) % 4];

@@ -3,7 +3,7 @@ import { SONGS } from './music.js';
 
 // All sound is synthesised here: effects first, then the music voices.
 export class Audio {
-  constructor() { this.ctx = null; this.last = {}; this.absorbStep = 0; this.song = null; }
+  constructor() { this.ctx = null; this.last = {}; this.absorbStep = 0; this.song = null; this.sound = 1; this.tune = 1; }
 
   // Browsers only allow sound after a key press or click.
   unlock() {
@@ -22,6 +22,9 @@ export class Audio {
       this.master.gain.value = CFG.audio.master;
       const comp = this.ctx.createDynamicsCompressor();
       this.master.connect(comp).connect(this.ctx.destination);
+      this.fx = ctx.createGain();
+      this.fx.gain.value = this.sound;
+      this.fx.connect(this.master);
       const len = this.ctx.sampleRate;
       this.noiseBuf = this.ctx.createBuffer(1, len, len);
       const d = this.noiseBuf.getChannelData(0);
@@ -44,6 +47,12 @@ export class Audio {
 
   sleep(on) { if (this.ctx) on ? this.ctx.suspend() : this.ctx.resume(); }
 
+  // Both 0 to 1.
+  volume(sound, tune) {
+    this.sound = sound * sound; this.tune = tune * tune;      // even steps to the ear
+    this.fx?.gain.setTargetAtTime(this.sound, this.ctx.currentTime, 0.02);
+  }
+
   // Called every frame with the song that should be playing.
   music(name, ducked = false) {
     if (!this.ctx) return;
@@ -55,7 +64,7 @@ export class Audio {
       this.bus.gain.setTargetAtTime(0, now, 0.12);
       this.level = 0;
     }
-    const want = !name ? 0 : ducked ? CFG.audio.ducked : CFG.audio.music;
+    const want = !name ? 0 : (ducked ? CFG.audio.ducked : CFG.audio.music) * this.tune;
     if (want !== this.level && now > this.nextStep - 0.1 || (want !== this.level && this.level > 0)) {
       this.level = want;
       this.bus.gain.cancelScheduledValues(now);
@@ -111,7 +120,7 @@ export class Audio {
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(vol, t + 0.005);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    g.connect(this.master);
+    g.connect(this.fx);
     return g;
   }
 
@@ -191,6 +200,8 @@ const GAP = { breath: 0.12, throw: 0.05, slash: 0.05, shoot: 0.06, absorb: 0.045
 const MINOR = [0, 2, 3, 5, 7, 8, 10];
 const SOUNDS = {
   shoot: a => a.tone('triangle', 620, 240, 0.06, 0.07),
+  menu: a => a.tone('triangle', 330, 320, 0.05, 0.12),
+  select: a => { a.tone('sine', 392, 392, 0.12, 0.14); a.tone('sine', 587, 587, 0.24, 0.12, 0.06); },
   absorb: a => {
     const s = a.absorbStep;
     const f = 392 * 2 ** ((MINOR[s % 7] + 12 * Math.floor(s / 7)) / 12);

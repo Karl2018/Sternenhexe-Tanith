@@ -316,7 +316,7 @@ export function buildBastion() {
         if (e.tell) r.tell(g, e.x, e.y + 5, e.tell);
       },
       sentinel(g, e, r) {
-        const x = Math.round(e.x), y = Math.round(e.y), flash = e.flash && e.t % 4 < 2;
+        const x = Math.round(e.x), y = Math.round(e.y), flash = false;    // far too large to flash
         const bx = Math.round(W / 2 + (e.x - W / 2) * 0.45);
         g.drawImage(A.body.img, bx - 140, y - 66);
         // chains haul the loose blocks about

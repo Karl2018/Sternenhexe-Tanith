@@ -1,7 +1,7 @@
 // Every balance value lives here. Speeds are pixels per tick, times are ticks
 // (60 ticks = 1 second) unless a name says otherwise.
 
-export const VERSION = '0.5.0';
+export const VERSION = '1.0.0';
 
 export const FIRE = 0;
 export const ICE = 1;
@@ -21,6 +21,15 @@ export const CFG = {
     invuln: 120,          // after a hit
     hitStop: 9,           // world freeze when hit
     bankRate: 0.2,        // how quickly the sprite leans into a turn
+  },
+
+  pad: { deadZone: 0.22, full: 0.9 },   // stick travel that counts as none / all
+
+  touch: {
+    gain: 1.25,           // picture pixels moved per pixel of finger travel
+    focusGain: 0.55,      // with a second finger down
+    speed: 5.4,           // fastest she can follow a finger, px per tick
+    bar: 116,             // screen kept free for buttons, CSS px
   },
 
   shield: {
@@ -113,13 +122,13 @@ export const CFG = {
 
     crow: { hp: 3, radius: 7, score: 100, shotSpeed: 2.1, sideSpeed: 2.5, diveSpeed: 2.2 },
     husk: {
-      hp: 34, radius: 12, score: 500,
+      hp: 72, radius: 12, score: 500,
       dropTime: 60, stay: 400, tell: 42, every: 104,
       fan: { count: 5, arc: 1.0, speed: 1.9 },
       ring: { count: 14, speed: 1.7 },
     },
     wraith: {
-      hp: 80, radius: 14, score: 1200,
+      hp: 150, radius: 14, score: 1200,
       enterTime: 70, stay: 760, tell: 54,
       volleys: 4, every: 22, rest: 34,
       fan: { count: 3, arc: 0.6, speed: 2.2 },
@@ -147,7 +156,7 @@ export const CFG = {
 
     // The final boss: a knight on a dragon, then the knight alone.
     oath: {
-      hp: 4300, radius: 27, score: 100000,
+      hp: 3700, radius: 27, score: 100000,
       headY: 150, enterTime: 210, sway: 44, swayRate: 0.012,
       phases: [1, 0.68, 0.36],
       tell: 58, rest: 36, stagger: 100, deathTime: 330,
@@ -156,13 +165,13 @@ export const CFG = {
       attacks: {
         breath:   { duration: 230, every: 5, count: 3, arc: 0.46, swing: 0.78, rate: 0.03, speed: 2.35, spearEvery: 105 },
         spears:   { duration: 330, every: 82, spread: 0.3, count: 15, speed: 1.9 },
-        lanes:    { duration: 440, every: 7, rays: 11, arc: 2.5, hold: 104, gap: 46, drift: 0.2, speed: 2.1 },
+        lanes:    { duration: 440, every: 7, rays: 9, arc: 2.4, hold: 104, gap: 50, drift: 0.09, speed: 2.1 },
         scissors: { duration: 330, every: 6, swing: 0.85, rate: 0.024, speed: 2.2 },
-        sweep:    { duration: 400, pass: 175, warn: 72, cross: 34, radius: 36, fall: 1.5 },
+        sweep:    { duration: 440, pass: 195, warn: 92, cross: 34, radius: 32, fall: 1.5 },
         cleave:   { duration: 330, every: 50, count: 13, arc: 2.1, speed: 2.5 },
         cross:    { duration: 340, every: 58, count: 28, speed: 2.1 },
-        slashes:  { duration: 330, every: 34, warn: 54, strike: 10, radius: 7, reach: 330 },
-        storm:    { duration: 400, every: 6, arms: 6, turn: 0.0145, speed: 2.15 },
+        slashes:  { duration: 340, every: 48, warn: 64, strike: 10, radius: 6, reach: 330 },
+        storm:    { duration: 400, every: 6, arms: 6, turn: 0.012, speed: 2.15 },
       },
     },
 
@@ -197,7 +206,7 @@ export const CFG = {
     },
 
     stag: {
-      hp: 2900, radius: 26, score: 30000,
+      hp: 2700, radius: 26, score: 30000,
       restY: 118, enterTime: 150, sway: 38, swayRate: 0.012,
       phases: [1, 0.68, 0.34],   // health fraction where each phase begins
       tell: 54, rest: 40, stagger: 90, deathTime: 200,

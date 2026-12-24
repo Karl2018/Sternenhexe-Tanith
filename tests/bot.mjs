@@ -31,7 +31,7 @@ export class Bot {
       return Infinity;
     });
     const wood = game.obstacles.filter(o => o.alive && !o.wall && !o.cloud && (!o.bolt || o.shown)).map(o => {
-      if (o.bolt) return Array.from({ length: LOOK / STEP }, (_, i) => o.live(o.age + (i + 1) * STEP) ? o.world(o.age + (i + 1) * STEP) : []);
+      if (o.bolt) return Array.from({ length: LOOK / STEP }, (_, i) => o.live(o.age + (i + 1) * STEP) || o.live(o.age + (i + 1) * STEP - 1) ? o.world(o.age + (i + 1) * STEP) : []);
       const blind = o.kind !== 'still' && o.age < o.trigger, w = [];
       for (let t = STEP; t <= LOOK; t += STEP) w.push(o.world(o.age + t, blind));
       return w;

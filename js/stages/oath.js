@@ -31,7 +31,7 @@ export function oath() {
     script, bossAt: 1700, clearText: 'THE OATH IS ENDED',
     marks: [
       { name: 'THE QUIET', t: 0 }, { name: 'BOSS', t: 1700, checkpoint: true },
-      { name: 'PHASE 2', t: 1700, phase: 1 }, { name: 'PHASE 3', t: 1700, phase: 2 },
+      { name: 'PHASE 2', t: 1700, phase: 1, checkpoint: true }, { name: 'PHASE 3', t: 1700, phase: 2, checkpoint: true },
     ],
   };
 }

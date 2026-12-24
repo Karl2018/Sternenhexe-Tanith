@@ -31,17 +31,21 @@ export function gallowwood() {
   // -- DEAD EAVES: crows, then fire alone
   cross(190, -1, 50);
   cross(370, 1, 50);
+  dive(480, [110, 180, 250], FIRE);
   branch(520, { side: -1, len: 130, angle: 0.1 });
   cross(620, -1, 60, FIRE, 6);
   husk(800, MID, 92, FIRE, { stay: 330 });
   branch(960, { side: 1, len: 140, angle: -0.1 });
+  dive(1090, [80, 280, 130, 230], FIRE);
   husk(1230, 105, 88, FIRE, { stay: 290 });
   husk(1270, 255, 88, FIRE, { stay: 290, delay: 50 });
 
   // -- FIRST FROST: ice alone, brittle branches
   cross(1720, 1, 60, ICE, 6);
   husk(1890, MID, 92, ICE, { stay: 330, shot: 'ring' });
+  dive(1960, [70, 290], ICE);
   branch(2010, { side: -1, len: 170, angle: 0.02, thin: true });
+  cross(2250, -1, 56, ICE, 6);
   branch(2140, { side: 1, len: 170, angle: 0.02, thin: true });
   dive(2430, [90, 140, 190, 240, 290], ICE);
   husk(2570, 100, 84, ICE, { stay: 280 });
@@ -49,13 +53,18 @@ export function gallowwood() {
 
   // -- LANTERNS: the first enemy that changes element
   wraith(2990, MID, 96, FIRE, { stay: 700 });
+  dive(3180, [60, 300], ICE);
+  cross(3420, 1, 50, FIRE, 6);
+  husk(3540, MID, 86, ICE, { stay: 230 });
   branch(3260, { side: -1, len: 120, angle: -0.15 });
 
   // -- CREAKING BOUGHS (checkpoint): branches that sweep and fall
   branch(3870, { side: -1, len: 162, angle: -1.0, to: 0.25, kind: 'sweep', trigger: 90 });
   branch(4080, { side: 1, len: 162, angle: -1.0, to: 0.25, kind: 'sweep', trigger: 90 });
+  husk(4000, 110, 84, FIRE, { stay: 260 });
   cross(4190, -1, 50, FIRE, 5, 80);
   branch(4370, { side: 1, len: 160, angle: 0.05, kind: 'fall', trigger: 60 });
+  husk(4400, 90, 80, ICE, { stay: 240, shot: 'ring' });
   cross(4460, 1, 50, ICE, 5, 80);
   branch(4640, { side: -1, len: 160, angle: 0.05, kind: 'fall', trigger: 60 });
   husk(4700, 230, 84, FIRE, { stay: 280, shot: 'ring' });
@@ -71,9 +80,11 @@ export function gallowwood() {
   // -- LAST LIGHT: everything at once
   wraith(6040, 120, 84, FIRE, { stay: 560 });
   branch(6220, { side: 1, len: 155, angle: 0.05, kind: 'fall', trigger: 60 });
+  husk(6260, 290, 80, ICE, { stay: 300, delay: 30 });
   cross(6330, 1, 44, null, 6, 60);
   branch(6470, { side: -1, len: 160, angle: -1.0, to: 0.2, kind: 'sweep', trigger: 90 });
   wraith(6700, 240, 90, ICE, { stay: 380, flip: -1 });
+  dive(6620, [70, 130], FIRE);
   cross(6900, -1, 50, null, 7, 90);
 
   script.sort((a, b) => a[0] - b[0]);

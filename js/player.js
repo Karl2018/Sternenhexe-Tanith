@@ -29,10 +29,21 @@ export class Player {
     const sp = inp.focus ? P.focusSpeed : P.speed;
     const b = P.bounds;
     const ox = this.x, oy = this.y;
-    this.x = Math.max(b.left, Math.min(b.right, this.x + dx * sp + game.push));
-    this.y = Math.max(b.top, Math.min(b.bottom, this.y + dy * sp));
-    this.vx = dx * sp && this.x - ox; this.vy = this.y - oy;
-    this.bank += (this.vx / P.speed - this.bank) * P.bankRate;
+    let mx = dx * sp, my = dy * sp;
+    // A finger may be ahead of her: catch up as fast as touch allows.
+    const d = inp.drag;
+    if (d && (d.x || d.y)) {
+      const far = Math.hypot(d.x, d.y), k = Math.min(1, CFG.touch.speed / far);
+      const gx = d.x * k, gy = d.y * k;
+      mx += gx; my += gy;
+      // distance pushed against the edge is dropped, so turning back is instant
+      d.x = this.x + gx < b.left || this.x + gx > b.right ? 0 : d.x - gx;
+      d.y = this.y + gy < b.top || this.y + gy > b.bottom ? 0 : d.y - gy;
+    }
+    this.x = Math.max(b.left, Math.min(b.right, this.x + mx + game.push));
+    this.y = Math.max(b.top, Math.min(b.bottom, this.y + my));
+    this.vx = mx && this.x - ox; this.vy = this.y - oy;
+    this.bank += (Math.max(-1, Math.min(1, this.vx / P.speed)) - this.bank) * P.bankRate;
 
     if (inp.switch) {
       this.shield = this.shield === FIRE ? ICE : FIRE;

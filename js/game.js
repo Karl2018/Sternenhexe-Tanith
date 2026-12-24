@@ -19,6 +19,7 @@ export class Game {
     this.player = new Player();
     this.enemies = [];
     this.obstacles = [];
+    this.calm = false;         // reduced flashing
     this.invincible = false;   // debug only
     this.start(0);
   }
@@ -139,6 +140,7 @@ export class Game {
       }
       this.bolts.kill(i);
       this.particles.add(b.x, b.y, (Math.random() - 0.5) * 3, 1 + Math.random(), 9, 'violet');
+      if (e === this.boss && !e.immune) this.particles.add(b.x, b.y - 4, (Math.random() - 0.5) * 5, 0.5 + Math.random() * 2, 12, 'bone', 2);
       this.damage(e, W.damage);
     }
     for (let i = this.homing.count - 1; i >= 0; i--) {
@@ -205,7 +207,7 @@ export class Game {
   damage(e, n) {
     if (e.immune) return;
     e.hp -= n;
-    e.flash = 3;
+    e.flash = this.calm ? 0 : 3;
     this.score += CFG.score.boltHit * n * this.multiplier;
     if (e.hp > 0) { this.sfx('enemyHit'); return; }
     if (TYPES[e.type].die) { TYPES[e.type].die(e, this); return; }   // bosses
