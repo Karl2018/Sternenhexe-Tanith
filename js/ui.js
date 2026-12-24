@@ -104,9 +104,9 @@ export function dim(g, a) { g.fillStyle = `rgba(6,5,8,${a})`; g.fillRect(0, 0, W
 
 // What to press depends on what is in the player's hands.
 const HOW = {
-  keys: { go: 'PRESS Z', burst: 'BURST (C)', rows: [['MOVE', 'ARROWS / WASD'], ['FIRE', 'HOLD Z OR J'], ['SWITCH SHIELD', 'X OR K'], ['ARCANE BURST', 'C OR L'], ['FOCUS, SLOWER', 'HOLD SHIFT'], ['PAUSE', 'ESC OR P']] },
-  pad: { go: 'PRESS A', burst: 'BURST (Y)', rows: [['MOVE', 'STICK OR D-PAD'], ['FIRE', 'HOLD A'], ['SWITCH SHIELD', 'X OR RB'], ['ARCANE BURST', 'Y OR B'], ['FOCUS, SLOWER', 'HOLD LB OR TRIGGER'], ['PAUSE', 'START']] },
-  touch: { go: 'TAP', burst: 'BURST READY', rows: [['MOVE', 'DRAG ANYWHERE'], ['FIRE', 'ALWAYS ON'], ['SWITCH SHIELD', 'FLAME-ICE BUTTON'], ['ARCANE BURST', 'STAR BUTTON'], ['FOCUS, SLOWER', 'SECOND FINGER']] },
+  keys: { go: 'PRESS Z', burst: 'BURST (C)', rows: [['MOVE', 'ARROWS / WASD'], ['SHOOT', 'HOLD Z OR J'], ['SWITCH SHIELD', 'X OR K'], ['ARCANE BURST', 'C OR L'], ['FOCUS, SLOWER', 'HOLD SHIFT'], ['PAUSE', 'ESC OR P']] },
+  pad: { go: 'PRESS A', burst: 'BURST (Y)', rows: [['MOVE', 'STICK OR D-PAD'], ['SHOOT', 'HOLD A'], ['SWITCH SHIELD', 'X OR RB'], ['ARCANE BURST', 'Y OR B'], ['FOCUS, SLOWER', 'HOLD LB OR TRIGGER'], ['PAUSE', 'START']] },
+  touch: { go: 'TAP', burst: 'BURST READY', rows: [['MOVE', 'DRAG ANYWHERE'], ['SHOOT', 'ALWAYS ON'], ['SWITCH SHIELD', 'FLAME-ICE BUTTON'], ['ARCANE BURST', 'STAR BUTTON'], ['FOCUS, SLOWER', 'SECOND FINGER']] },
 };
 export let how = HOW.keys;
 export const setDevice = d => { how = HOW[d]; };
@@ -130,8 +130,8 @@ export function drawHelp(g) {
   heading(g, 'HOW TO PLAY', 56);
   how.rows.forEach(([a, b], i) => { text(g, a, W / 2 - 8, 104 + i * 17, DIM, 1); text(g, b, W / 2 + 8, 104 + i * 17, BONE); });
   const y = 226;
-  [['YOUR SHIELD IS ALWAYS FIRE OR ICE.', BONE], ['IT DRINKS SHOTS OF ITS OWN ELEMENT.', BONE], ['THE OTHER ELEMENT COSTS A LIFE.', RED], null,
-    ['EACH SHOT YOU DRINK FILLS THE ARCANE METER', DIM], ['AND RAISES YOUR SCORE. A HIT RESETS THE CHAIN.', DIM], null,
+  [['SHE ALWAYS WEARS FIRE OR ICE, AND SHOOTS IT.', BONE], ['HER SHIELD DRINKS SHOTS OF THE SAME ELEMENT.', BONE], ['THE OTHER ELEMENT COSTS A LIFE.', RED], null,
+    ['VIOLET ARCANE BOLTS HIT FAR HARDER, BUT ARE FEW.', '#b88aff'], ['EVERY SHOT YOU DRINK EARNS MORE OF THEM.', DIM], ['CHAINS RAISE YOUR SCORE UNTIL YOU ARE HIT.', DIM], null,
     ['WOOD, STONE, LIGHTNING AND STEEL', DIM], ['CARE NOTHING FOR SHIELDS.', DIM]].forEach((r, i) => { if (r) note(g, r[0], y + i * 15, r[1]); });
 }
 

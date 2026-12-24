@@ -129,7 +129,7 @@ export class Game {
       const b = this.bolts.items[i];
       const e = this.enemyAt(b.x, b.y, W.radius);
       if (!e) {
-        if (this.stopped(b.x, b.y, 2)) { this.spark(b.x, b.y); this.bolts.kill(i); continue; }
+        if (this.stopped(b.x, b.y, 2)) { this.spark(b.x, b.y, b.el ? 'ice' : 'fire'); this.bolts.kill(i); continue; }
         for (const o of this.obstacles)
           if (o.thin && o.alive && o.touches(b.x, b.y, W.radius)) {
             this.bolts.kill(i);
@@ -139,7 +139,7 @@ export class Game {
         continue;
       }
       this.bolts.kill(i);
-      this.particles.add(b.x, b.y, (Math.random() - 0.5) * 3, 1 + Math.random(), 9, 'violet');
+      this.particles.add(b.x, b.y, (Math.random() - 0.5) * 3, 1 + Math.random(), 9, b.el ? 'ice' : 'fire');
       if (e === this.boss && !e.immune) this.particles.add(b.x, b.y - 4, (Math.random() - 0.5) * 5, 0.5 + Math.random() * 2, 12, 'bone', 2);
       this.damage(e, W.damage);
     }
@@ -182,8 +182,8 @@ export class Game {
     return false;
   }
 
-  spark(x, y) {
-    this.particles.add(x, y, (Math.random() - 0.5) * 3, 1 + Math.random() * 2, 10, 'violet');
+  spark(x, y, tint = 'violet') {
+    this.particles.add(x, y, (Math.random() - 0.5) * 3, 1 + Math.random() * 2, 10, tint);
     this.sfx('stone');
   }
 
@@ -215,7 +215,7 @@ export class Game {
     this.score += e.score * this.multiplier;
     const big = e.maxHp > 200, n1 = big ? 50 : 8 + e.r;
     this.particles.burst(e.x, e.y, n1, big ? 5 : 3.2, 40, 'ash', 2);
-    this.particles.burst(e.x, e.y, n1 >> 1, 3, 30, 'violet', big ? 2 : 1);
+    this.particles.burst(e.x, e.y, n1 >> 1, 3, 30, 'bone', big ? 2 : 1);
     if (big) this.shake(CFG.fx.shakeKill);
     if (CFG.enemies[e.type].clearsShots) this.dissolveShots();
     this.sfx(big ? 'kill' : e.maxHp > 10 ? 'killMid' : 'killSmall');

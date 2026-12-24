@@ -196,10 +196,11 @@ const VOICES = {
   tick(a, t, n, v) { a.hush(t, 0.05, v, 'highpass', 6500); },
 };
 
-const GAP = { breath: 0.12, throw: 0.05, slash: 0.05, shoot: 0.06, absorb: 0.045, enemyHit: 0.05, enemyShot: 0.07, burstHit: 0.04, killSmall: 0.05, chip: 0.05, stone: 0.07, grind: 0.12, static: 0.1, thunder: 0.12, omen: 0.1 };
+const GAP = { breath: 0.12, throw: 0.05, slash: 0.05, shootFire: 0.06, shootIce: 0.06, absorb: 0.045, enemyHit: 0.05, enemyShot: 0.07, burstHit: 0.04, killSmall: 0.05, chip: 0.05, stone: 0.07, grind: 0.12, static: 0.1, thunder: 0.12, omen: 0.1 };
 const MINOR = [0, 2, 3, 5, 7, 8, 10];
 const SOUNDS = {
-  shoot: a => a.tone('triangle', 620, 240, 0.06, 0.07),
+  shootFire: a => { a.tone('triangle', 430, 170, 0.07, 0.07); a.noise('bandpass', 900, 400, 0.05, 0.05); },
+  shootIce: a => a.tone('triangle', 980, 620, 0.05, 0.055),
   menu: a => a.tone('triangle', 330, 320, 0.05, 0.12),
   select: a => { a.tone('sine', 392, 392, 0.12, 0.14); a.tone('sine', 587, 587, 0.24, 0.12, 0.06); },
   absorb: a => {

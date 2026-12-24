@@ -29,14 +29,15 @@ export class EnemyShots extends Pool {
   }
 }
 
-// Tanith's ordinary violet bolts.
+// Tanith's ordinary bolts, of whichever element she wears. Only the Arcane
+// Burst is violet.
 export class Bolts extends Pool {
   constructor() {
-    super(CFG.pools.bolts, () => ({ x: 0, y: 0, vx: 0, vy: 0 }));
+    super(CFG.pools.bolts, () => ({ x: 0, y: 0, vx: 0, vy: 0, el: 0 }));
   }
-  fire(x, y, vx, vy) {
+  fire(x, y, vx, vy, el = 0) {
     const b = this.spawn();
-    if (b) { b.x = x; b.y = y; b.vx = vx; b.vy = vy; }
+    if (b) { b.x = x; b.y = y; b.vx = vx; b.vy = vy; b.el = el; }
   }
   update() {
     for (let i = this.count - 1; i >= 0; i--) {

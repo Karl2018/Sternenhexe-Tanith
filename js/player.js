@@ -58,8 +58,8 @@ export class Player {
       this.cooldown = w.interval;
       this.muzzleFx = 2;
       for (const [ox2, drift] of inp.focus ? w.focus : w.spread)
-        game.bolts.fire(this.x + ox2, this.y - 16, drift, -w.speed);
-      game.sfx('shoot');
+        game.bolts.fire(this.x + ox2, this.y - 16, drift, -w.speed, this.shield);
+      game.sfx(this.shield === FIRE ? 'shootFire' : 'shootIce');
     }
 
     if (inp.burst) this.burst(game);

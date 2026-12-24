@@ -139,9 +139,16 @@ export class Renderer {
     const { bolts, homing } = game;
     for (let i = 0; i < bolts.count; i++) {
       const b = bolts.items[i], x = Math.round(b.x), y = Math.round(b.y);
-      g.fillStyle = '#6b35b0'; g.fillRect(x - 2, y - 5, 4, 12);
-      g.fillStyle = '#a45cff'; g.fillRect(x - 1, y - 7, 2, 13);
-      g.fillStyle = '#e3c4ff'; g.fillRect(x - 1, y - 6, 2, 5);
+      // slim streaks, always rising: nothing like the plump outlined enemy shots
+      if (b.el === FIRE) {
+        g.fillStyle = '#7a2a0c'; g.fillRect(x - 1, y + 2, 2, 8);
+        g.fillStyle = '#d95f16'; g.fillRect(x - 1, y - 4, 3, 7);
+        g.fillStyle = '#ffb04a'; g.fillRect(x, y - 6, 1, 7);
+      } else {
+        g.fillStyle = '#284f70'; g.fillRect(x, y + 1, 1, 9);
+        g.fillStyle = '#5a9cc6'; g.fillRect(x - 1, y - 3, 3, 4);
+        g.fillStyle = '#c8ecff'; g.fillRect(x, y - 7, 1, 8);
+      }
     }
     for (let i = 0; i < homing.count; i++) {
       const b = homing.items[i];
@@ -176,7 +183,7 @@ export class Renderer {
     g.drawImage(img, Math.round(p.x) - CHEST_X, Math.round(p.y) - CHEST_Y);
     this.drawAura(g, p, t);
     if (p.muzzleFx > 0) {
-      g.fillStyle = '#e3c4ff';
+      g.fillStyle = p.shield === FIRE ? '#ffb04a' : '#c8ecff';
       const x = Math.round(p.x), y = Math.round(p.y) - 26;
       g.fillRect(x - 6, y, 3, 3); g.fillRect(x + 4, y, 3, 3);
     }

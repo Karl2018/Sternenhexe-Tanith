@@ -6,7 +6,7 @@ A vertical shoot-'em-up for the browser. Tanith, a star witch on a gnarled broom
 
 ![Tanith between lanes of fire and ice, beneath a dragon that is half burning and half frozen](docs/screenshot.png)
 
-Her shield is always either fire or ice. It drinks shots of its own element and fills the Arcane meter. A shot of the other element costs a life. Switch at the right moment, drink as much as you can, then let it all go in an Arcane Burst.
+Tanith always wears either fire or ice. She shoots bolts of that element, and her shield drinks enemy shots of it to fill the Arcane meter. A shot of the other element costs a life. Switch at the right moment, drink as much as you can, then let it all go in an Arcane Burst: a limited volley of violet homing bolts.
 
 - Four stages, each with its own ideas and a boss, then an ending
 - Easy, Normal and Hard change how many shots there are and how fast they fly
@@ -18,7 +18,7 @@ Her shield is always either fire or ice. It drinks shots of its own element and 
 | | Keyboard | Gamepad (Xbox names) | Touch |
 |---|---|---|---|
 | Move | Arrows or WASD | Stick or D-pad | Drag anywhere |
-| Fire | Hold Z or J | Hold A | Automatic |
+| Shoot | Hold Z or J | Hold A | Automatic |
 | Switch shield | X or K | X or RB | Flame and ice button |
 | Arcane Burst | C or L | Y or B | Star button |
 | Focus (slower, shows the hitbox) | Hold Shift | Hold LB or a trigger | Hold a second finger down |

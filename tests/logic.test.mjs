@@ -237,3 +237,14 @@ test('scores and options survive a reload, damage and refusal', () => {
   const shut = new Store({ getItem() { throw new Error('no'); }, setItem() { throw new Error('no'); } });
   assert.equal(shut.record('easy', 10, 1), 0);
 });
+
+test('her bolts take the element she wears; bolts in flight keep theirs', () => {
+  const g = empty();
+  g.tick({ dx: 0, dy: 0, fire: true });
+  assert.ok(g.bolts.count > 0 && g.bolts.items.slice(0, g.bolts.count).every(b => b.el === FIRE));
+  g.tick({ dx: 0, dy: 0, switch: true });
+  run(g, CFG.weapon.interval);
+  g.tick({ dx: 0, dy: 0, fire: true });
+  const els = g.bolts.items.slice(0, g.bolts.count).map(b => b.el);
+  assert.ok(els.includes(FIRE) && els.includes(ICE));
+});
