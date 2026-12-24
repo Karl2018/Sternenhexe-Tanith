@@ -1,7 +1,7 @@
 // Every balance value lives here. Speeds are pixels per tick, times are ticks
 // (60 ticks = 1 second) unless a name says otherwise.
 
-export const VERSION = '0.1.0';
+export const VERSION = '0.2.0';
 
 export const FIRE = 0;
 export const ICE = 1;
@@ -24,7 +24,7 @@ export const CFG = {
   },
 
   shield: {
-    radius: 18,           // matching shots are absorbed inside this
+    radius: 22,           // matching shots are absorbed inside this
   },
 
   weapon: {
@@ -50,7 +50,20 @@ export const CFG = {
     launchDelay: 1.2,     // ticks between bolts leaving the broom
   },
 
+  scroll: 1.2,            // forest floor speed; branches move with it
+
+  obstacles: {
+    radius: 8, thinRadius: 4.2, thinHp: 16,
+    warn: 66,             // creak and shake before a branch moves (1.1 s)
+    sweepTime: 40,
+    gravity: 0.13,
+    forgive: 1,           // px shaved off the visible edge
+  },
+
+  stage: { card: 170, bossDelay: 110, resultDelay: 50 },
+
   score: {
+    branch: 50, lifeBonus: 20000, noHitBonus: 50000,
     absorb: 10,
     boltHit: 1,
     chainStep: 10,        // absorbs needed per multiplier step
@@ -72,13 +85,45 @@ export const CFG = {
     minSwitchWarning: 24, // 0.4 s: no pattern may demand a faster switch
   },
 
-  fx: { shakeHit: 7, shakeBurst: 3, shakeKill: 4 },
+  fx: { shakeHit: 7, shakeBurst: 3, shakeKill: 4, shakeCrack: 2, shakeRoar: 6, ashMotes: 46 },
 
-  audio: { master: 0.5 },
+  audio: { master: 0.5, music: 0.55, ducked: 0.18 },
 
   enemies: {
+    // Nothing aims at Tanith from closer than this.
+    minAimDistance: 90,
+
+    crow: { hp: 3, radius: 7, score: 100, shotSpeed: 2.1, sideSpeed: 2.5, diveSpeed: 2.2 },
+    husk: {
+      hp: 34, radius: 12, score: 500,
+      dropTime: 60, stay: 400, tell: 42, every: 104,
+      fan: { count: 5, arc: 1.0, speed: 1.9 },
+      ring: { count: 14, speed: 1.7 },
+    },
+    wraith: {
+      hp: 80, radius: 14, score: 1200,
+      enterTime: 70, stay: 760, tell: 54,
+      volleys: 4, every: 22, rest: 34,
+      fan: { count: 3, arc: 0.6, speed: 2.2 },
+    },
+
+    stag: {
+      hp: 2900, radius: 26, score: 30000,
+      restY: 118, enterTime: 150, sway: 38, swayRate: 0.012,
+      phases: [1, 0.68, 0.34],   // health fraction where each phase begins
+      tell: 54, rest: 40, stagger: 90, deathTime: 200,
+      attacks: {
+        cinder: { duration: 250, every: 27, count: 5, arc: 0.8, speed: 2.2 },
+        rime:   { duration: 250, every: 44, count: 16, speed: 1.9 },
+        twin:   { duration: 380, every: 58, count: 20, speed: 1.95 },
+        boughs: { duration: 330, every: 60, count: 5, arc: 1.1, speed: 1.8, branchEvery: 125 },
+        lunge:  { windup: 50, dash: 22, hold: 26, back: 60, depth: 118, count: 26, speed: 2.1 },
+        weave:  { duration: 430, every: 6, arms: 6, turn: 0.0125, speed: 2.05 },
+      },
+    },
+
     effigy: {
-      hp: 900, radius: 17, score: 2000,
+      hp: 900, radius: 17, score: 2000, clearsShots: true,
       restY: 104, enterTime: 70, respawn: 110,
       driftX: 74, driftRate: 0.011,
       tell: 48,           // element shown on its chest before it fires

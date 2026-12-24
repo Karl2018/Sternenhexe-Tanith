@@ -14,6 +14,21 @@ export function drawHud(g, game) {
   }
   for (let i = 0; i < p.lives; i++) hat(g, W - 18 - i * 15, 7);
 
+  if (game.boss) {
+    const e = game.boss, w = 344, x = (W - w) / 2, k = Math.max(0, e.hp / e.maxHp);
+    g.fillStyle = '#0a080c'; g.fillRect(x - 2, 0, w + 4, 6);
+    g.fillStyle = '#2c1716'; g.fillRect(x, 1, w, 4);
+    g.fillStyle = e.flash ? '#e0705c' : '#a8372e'; g.fillRect(x, 1, Math.ceil(w * k), 4);
+    g.fillStyle = BONE;
+    for (const f of CFG.enemies[e.type].phases.slice(1)) g.fillRect(x + Math.round(w * f), 0, 1, 6);
+    if (e.t < 170) {
+      text(g, e.name, W / 2, 236, BONE, 0.5, 4);
+      text(g, e.title, W / 2, 272, RED, 0.5, 2);
+    }
+  }
+  if (game.banner) text(g, game.banner.text, W / 2, 190, '#e3c4ff', 0.5, 2);
+  if (game.stage.cardT > 0) drawCard(g, game.stage, CFG.stage.card - game.stage.cardT);
+
   // shield + Arcane meter, bottom left
   const y = H - 19, fire = p.shield === FIRE;
   g.fillStyle = '#0a080c'; g.fillRect(7, y - 1, 13, 13);
@@ -29,6 +44,33 @@ export function drawHud(g, game) {
   g.fillRect(bx, y + 2, Math.round(bw * k), 7);
   g.fillStyle = BONE; g.fillRect(bx + Math.round(bw * A.burstMin / A.max), y, 1, 11);
   if (p.canBurst) text(g, 'BURST (C)', bx + bw + 8, y + 2, '#e3c4ff');
+}
+
+function drawCard(g, stage, t) {
+  const open = Math.min(1, t / 20, (CFG.stage.card - t) / 20), h = Math.round(74 * open);
+  g.fillStyle = 'rgba(8,6,10,0.8)'; g.fillRect(0, 214 - h / 2, W, h);
+  g.fillStyle = '#5c4a3a'; g.fillRect(0, 214 - h / 2 - 1, W, 1); g.fillRect(0, 214 + h / 2, W, 1);
+  if (open < 1) return;
+  text(g, `STAGE ${stage.numeral}`, W / 2, 186, DIM, 0.5);
+  text(g, stage.name, W / 2, 201, BONE, 0.5, 3);
+  text(g, stage.epigraph, W / 2, 233, RED, 0.5);
+}
+
+export function drawResults(g, game) {
+  dim(g, Math.min(0.72, game.clearT / 40));
+  const t = game.clearT, r = game.result;
+  if (t < 30) return;
+  text(g, game.stage.name, W / 2, 104, BONE, 0.5, 3);
+  text(g, 'THE STAG LIES STILL', W / 2, 134, RED, 0.5);
+  const rows = [['SCORE', r.base], ['LIVES LEFT', r.lives], ['UNTOUCHED', r.clean], ['SHOTS ABSORBED', game.absorbed], ['BEST CHAIN', game.bestChain], ['TIMES HIT', game.hits]];
+  rows.forEach(([a, b], i) => {
+    if (t < 50 + i * 14) return;
+    text(g, a, 84, 176 + i * 18, DIM); text(g, b, 276, 176 + i * 18, BONE, 1);
+  });
+  if (t < 150) return;
+  text(g, `TOTAL ${game.score}`, W / 2, 300, '#e3c4ff', 0.5, 2);
+  text(g, 'THE SUNKEN BASTION WAITS (STEP 3)', W / 2, 336, DIM, 0.5);
+  if (t % 60 < 40) text(g, 'PRESS Z', W / 2, 366, BONE, 0.5);
 }
 
 function hat(g, x, y) {
@@ -51,15 +93,16 @@ function keys(g, y) {
   });
 }
 
-export function drawTitle(g, t) {
+export function drawTitle(g, t, game) {
   dim(g, 0.55);
   text(g, 'STERNENHEXE', W / 2, 78, BONE, 0.5, 3);
   text(g, 'TANITH', W / 2, 110, VIOLET, 0.5, 5);
-  text(g, 'PROTOTYPE - THE PRACTICE RANGE', W / 2, 162, DIM, 0.5);
+  text(g, 'I - THE GALLOWWOOD', W / 2, 162, DIM, 0.5);
   keys(g, 204);
   text(g, 'TAKE FIRE WITH FIRE, ICE WITH ICE.', W / 2, 320, BONE, 0.5);
   text(g, 'THE WRONG ELEMENT COSTS A LIFE.', W / 2, 334, BONE, 0.5);
-  if (t % 60 < 40) text(g, 'PRESS Z OR ENTER', W / 2, 384, '#e3c4ff', 0.5, 2);
+  text(g, `<  ${game.diff.label}  >`, W / 2, 362, BONE, 0.5, 2);
+  if (t % 60 < 40) text(g, 'PRESS Z OR ENTER', W / 2, 396, '#e3c4ff', 0.5);
   text(g, `V${VERSION}`, W - 8, H - 14, DIM, 1);
 }
 
@@ -76,5 +119,9 @@ export function drawGameOver(g, game) {
   text(g, 'THE STARS GO DARK', W / 2, 160, RED, 0.5, 3);
   text(g, `SCORE ${game.score}`, W / 2, 210, BONE, 0.5, 2);
   text(g, `BEST CHAIN ${game.bestChain}`, W / 2, 236, DIM, 0.5);
-  if (game.overT % 60 < 40) text(g, 'PRESS Z TO RISE AGAIN', W / 2, 290, '#e3c4ff', 0.5);
+  if (game.continues > 0) {
+    text(g, `CONTINUES LEFT ${game.continues}`, W / 2, 268, BONE, 0.5);
+    if (game.overT % 60 < 40) text(g, 'Z  RISE AT THE CHECKPOINT', W / 2, 296, '#e3c4ff', 0.5);
+    text(g, 'ESC  GIVE UP', W / 2, 314, DIM, 0.5);
+  } else if (game.overT % 60 < 40) text(g, 'PRESS Z', W / 2, 296, '#e3c4ff', 0.5);
 }

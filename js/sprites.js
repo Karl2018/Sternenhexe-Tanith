@@ -1,13 +1,9 @@
 import { FIRE } from './config.js';
 import { SHOT_ANGLES } from './bullets.js';
+import { makeCanvas as canvas } from './art/pixel.js';
 
 // Everything is rasterised pixel by pixel at load: no smoothing, no assets.
 
-function canvas(w, h) {
-  const c = document.createElement('canvas');
-  c.width = w; c.height = h;
-  return c;
-}
 
 /* ---------- fire and ice shots ---------- */
 
@@ -58,7 +54,7 @@ export function buildShots() {
 /* ---------- shield auras: flame ring / crystal hexagon ---------- */
 
 export const AURA_FRAMES = 12;
-export const AURA_CELL = 54;
+export const AURA_CELL = 66;
 
 export function buildAura(el) {
   const S = AURA_CELL, c = canvas(S * AURA_FRAMES, S), g = c.getContext('2d');
@@ -70,71 +66,23 @@ export function buildAura(el) {
       if (el === FIRE) {
         // eight licks of flame leaning round the ring
         const seg = Math.PI / 4;
-        const p = ((((th + (r - 17) * 0.05 - f / AURA_FRAMES * seg) % seg) + seg) % seg) / seg;
-        const lick = 17.5 + 7 * Math.max(0, 1 - Math.abs(p - 0.5) * 2.6) ** 1.2;
-        if (r > 16 && r < lick) col = r < 17.6 ? '#ffc247' : r < 20 ? '#ff7417' : '#b8380c';
+        const p = ((((th + (r - 22) * 0.05 - f / AURA_FRAMES * seg) % seg) + seg) % seg) / seg;
+        const lick = 22.5 + 7 * Math.max(0, 1 - Math.abs(p - 0.5) * 2.6) ** 1.2;
+        if (r > 21 && r < lick) col = r < 22.6 ? '#ffc247' : r < 25 ? '#ff7417' : '#b8380c';
       } else {
         // hexagon with a spike on each corner
         const seg = Math.PI / 3;
         const p = ((((th - f / AURA_FRAMES * seg) % seg) + seg) % seg) - seg / 2;
         const flat = r * Math.cos(p), edge = seg / 2 - Math.abs(p);
-        if (flat > 16 && flat < 17.4) col = '#8fd2ff';
-        else if (edge * r < 2.2 - (r - 18) * 0.32 && r > 17 && r < 25) col = r < 21 ? '#f2fcff' : '#8fd2ff';
+        if (flat > 20 && flat < 21.4) col = '#8fd2ff';
+        else if (edge * r < 2.2 - (r - 22) * 0.32 && r > 21 && r < 30) col = r < 25.5 ? '#f2fcff' : '#8fd2ff';
       }
       if (col) { g.fillStyle = col; g.fillRect(f * S + px, py, 1, 1); }
     }
   return c;
 }
 
-/* ---------- placeholder Tanith (real sprites come in step 2) ---------- */
-
-const PAL = {
-  h: '#453858', H: '#7a6896', s: '#d9ab88', r: '#a05a30', k: '#332a42', K: '#5a4a70',
-  b: '#7a5a38', B: '#a07c4e', w: '#cdb98a', x: '#0a080c', '*': '#c9c4e6',
-};
-const TANITH = [
-  '.........bB.........',
-  '.........bB.........',
-  '........xhHx........',
-  '........hhHH........',
-  '.......xhhHHx.......',
-  '.....xhhhhHHHHx.....',
-  '....hhhhhhhHHHHH....',
-  '......rrsssssr......',
-  '.....rrrsssssrr.....',
-  '.....rrxsssssxrr....',
-  '....rrkkkkKKKkkr....',
-  '...rrkkkkkKKKKkkr...',
-  '...skkkk*kKKKKkks...',
-  '...sskkkkbBKK*kss...',
-  '....kkkkkbBKKKkk....',
-  '....kk*kkbBKKKKk....',
-  '...kkkkkkbBK*KKkk...',
-  '...kkkkkkbBKKKKkk...',
-  '..kkkk*kkbBKKKKKkk..',
-  '..kk.kkkkbBKKK.Kkk..',
-  '..k..kkk.bB.KK..Kk..',
-  '.....kk.sbBs.K...k..',
-  '.....k..sbBs........',
-  '........wwww........',
-  '.......wwwwww.......',
-  '.......wBwwBw.......',
-  '......wwBwwBww......',
-  '......w.ww.ww.......',
-];
-export const TANITH_W = TANITH[0].length;
-export const TANITH_H = TANITH.length;
-export const TANITH_CHEST = 12;     // row that sits on the hitbox
-
-export function buildTanith(flat = null) {
-  const c = canvas(TANITH_W, TANITH_H), g = c.getContext('2d');
-  TANITH.forEach((row, y) => [...row].forEach((ch, x) => {
-    if (ch !== '.') { g.fillStyle = flat ?? PAL[ch]; g.fillRect(x, y, 1, 1); }
-  }));
-  return c;
-}
-
-/* ---------- placeholder effigy ---------- */
+/* ---------- practice effigy (debug range) ---------- */
 
 export function buildEffigy(flat = null) {
   const S = 48, c = canvas(S, S), g = c.getContext('2d');
@@ -150,7 +98,7 @@ export function buildEffigy(flat = null) {
   return c;
 }
 
-/* ---------- placeholder parallax, seeded so it tiles the same every time ---------- */
+/* ---------- practice range backdrop ---------- */
 
 export function buildBackdrop(w, h) {
   let seed = 7;

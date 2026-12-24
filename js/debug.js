@@ -1,5 +1,6 @@
 import { CFG, FIRE, ICE } from './config.js';
 import { text } from './font.js';
+import { STAGES } from './stages.js';
 
 // Enabled with ?debug=1
 export class Debug {
@@ -7,6 +8,7 @@ export class Debug {
     this.game = game;
     this.hitboxes = false;
     this.stress = false;
+    this.menu = false;        // choosing a stage
     this.frames = []; this.work = [];
   }
 
@@ -21,8 +23,12 @@ export class Debug {
         const ids = Object.keys(CFG.difficulty);
         g.setDifficulty(ids[(ids.indexOf(g.difficulty) + 1) % ids.length]);
       }
-      const n = /^Digit([1-9])$/.exec(code)?.[1];
-      if (n && n <= g.stage.sections.length) g.goTo(g.stageIndex, n - 1);
+      if (code === 'KeyN') this.menu = !this.menu;
+      const n = /^Digit([0-9])$/.exec(code)?.[1];
+      if (n === undefined) continue;
+      // digits choose a part of this stage; after N they choose a stage
+      if (this.menu) { if (n < STAGES.length) { g.goTo(+n); this.menu = false; } }
+      else if (n > 0 && n <= g.stage.sections.length) g.goTo(g.stageIndex, n - 1);
     }
   }
 
@@ -56,8 +62,9 @@ export class Debug {
       `H HITBOXES ${on(this.hitboxes)}`,
       `T 400 SHOTS ${on(this.stress)}`,
       `G ${game.diff.label}   B FILL METER`,
-      ...game.stage.sections.map((s, i) => `${i + 1} ${s}`),
+      'N CHOOSE STAGE',
+      ...(this.menu ? STAGES.map((s, i) => `${i} ${s().name}`) : game.stage.sections.map((s, i) => `${i + 1} ${s}`)),
     ];
-    lines.forEach((l, i) => text(g, l, 8, 40 + i * 10, '#7fae7a'));
+    lines.forEach((l, i) => text(g, l, 8, 50 + i * 10, '#7fae7a'));
   }
 }

@@ -9,7 +9,7 @@ import { Bot } from './bot.mjs';
 const idle = { dx: 0, dy: 0, fire: false, focus: false, switch: false, burst: false };
 function empty() {
   const g = new Game();
-  g.stage = { sections: [], update() {} };
+  g.goTo(0); g.stage = { sections: [], update() {} };
   g.enemies.length = 0;
   g.player.invuln = 0;
   return g;
@@ -106,3 +106,22 @@ for (const difficulty of Object.keys(CFG.difficulty))
       assert.ok(g.bestChain > 0);
       assert.ok(bot.shortest >= CFG.fairness.minSwitchWarning);
     });
+
+test('continuing restarts at the checkpoint with three lives, three times at most', () => {
+  const g = new Game();
+  g.start(1, 4);                       // past the halfway checkpoint
+  assert.equal(g.stage.marks[g.checkpoint].checkpoint, true);
+  for (let n = 3; n > 0; n--) {
+    assert.equal(g.continues, n);
+    g.over = true;
+    assert.ok(g.useContinue());
+    assert.equal(g.player.lives, 3);
+    assert.equal(g.score, 0);
+    assert.equal(g.stage.clock, g.stage.marks[g.checkpoint].t);
+  }
+  assert.equal(g.useContinue(), false);
+});
+
+test('every moving branch gives over 0.8 s of creaking first', () => {
+  assert.ok(CFG.obstacles.warn >= 48);
+});

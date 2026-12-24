@@ -5,13 +5,13 @@ import { CFG, FIRE, ICE } from './config.js';
 // and k runs 0..1. The renderer draws the matching shape on its body.
 export const BOTH = 2;
 
-const TYPES = {};
+export const TYPES = {};
 
 export function spawnEnemy(game, type, x, y, extra) {
   const c = CFG.enemies[type];
   const e = {
     type, x, y, hp: c.hp, maxHp: c.hp, r: c.radius, score: c.score,
-    alive: true, t: 0, flash: 0, tell: null, ...extra,
+    alive: true, t: 0, vx: 0, vy: 0, flash: 0, tell: null, ...extra,
   };
   TYPES[type].init?.(e, game);
   game.enemies.push(e);
@@ -21,7 +21,9 @@ export function spawnEnemy(game, type, x, y, extra) {
 export function updateEnemy(e, game) {
   e.t++;
   if (e.flash > 0) e.flash--;
+  const x = e.x, y = e.y;
   TYPES[e.type].update(e, game);
+  e.vx = e.x - x; e.vy = e.y - y;
 }
 
 /* ---------- shot helpers (difficulty is applied here) ---------- */
@@ -41,6 +43,82 @@ export function fan(game, x, y, angle, n, arc, speed, el) {
 }
 
 export const aim = (game, x, y) => Math.atan2(game.player.y - y, game.player.x - x);
+
+const farEnough = (game, x, y) =>
+  Math.hypot(game.player.x - x, game.player.y - y) > CFG.enemies.minAimDistance;
+
+/* ---------- The Gallowwood ---------- */
+
+// Crows fly fixed paths, so a swarm reads as one ribbon. `el` null = unarmed.
+//   cross: in from one side, dipping across the screen
+//   dive:  down from the top in a slow weave
+const K = CFG.enemies.crow;
+TYPES.crow = {
+  init(e) { e.x0 = e.x; e.y0 = e.y; e.el ??= null; e.path ??= 'cross'; e.dip ??= 110; },
+  update(e, game) {
+    const t = e.t;
+    if (e.path === 'cross') {
+      e.x = e.x0 - e.side * t * K.sideSpeed;
+      e.y = e.y0 + Math.sin(Math.min(1, t * K.sideSpeed / 400) * Math.PI) * e.dip;
+      if (t * K.sideSpeed > 440) e.alive = false;
+    } else {
+      e.y = e.y0 + t * K.diveSpeed;
+      e.x = e.x0 + Math.sin(t * 0.045 + (e.phase ?? 0)) * 34;
+      if (e.y > CFG.view.h + 20) e.alive = false;
+    }
+    if (e.el !== null && t === e.fireAt && e.y > 8 && farEnough(game, e.x, e.y)) {
+      game.shots.fire(e.x, e.y, aim(game, e.x, e.y), K.shotSpeed * game.diff.speed, e.el);
+      game.sfx('enemyShot');
+    }
+  },
+};
+
+// A bark-wrapped bundle let down on a rope. One element for its whole life.
+const U = CFG.enemies.husk;
+TYPES.husk = {
+  init(e) { e.x0 = e.x; e.restY = e.y; e.y = -40; e.shot ??= 'fan'; e.delay ??= 0; e.stay ??= U.stay; },
+  update(e, game) {
+    const t = e.t, inT = Math.min(1, t / U.dropTime), out = Math.max(0, t - U.dropTime - e.stay);
+    e.y = e.restY - (1 - inT) ** 2 * (e.restY + 40) - out * out * 0.03;
+    e.x = e.x0 + Math.sin(t * 0.03 + e.x0) * 9;
+    e.tell = null;
+    if (out > 0) { if (e.y < -40) e.alive = false; return; }
+    const c = t - U.dropTime - e.delay;
+    if (c < 0) return;
+    const k = c % U.every;
+    if (k < U.tell) e.tell = { el: e.el, k: k / U.tell };
+    if (k === U.tell && farEnough(game, e.x, e.y)) {
+      if (e.shot === 'fan') fan(game, e.x, e.y + 2, aim(game, e.x, e.y), U.fan.count, U.fan.arc, U.fan.speed, e.el);
+      else ring(game, e.x, e.y + 2, U.ring.count, U.ring.speed, e.el, c * 0.01);
+      game.sfx('enemyShot');
+    }
+  },
+};
+
+// Drifts with a swinging lantern that changes element between bursts. The
+// flame inside changes first, then it fires.
+const R = CFG.enemies.wraith;
+TYPES.wraith = {
+  init(e) { e.x0 = e.x; e.restY = e.y; e.y = -50; e.el ??= FIRE; e.cycle = 0; e.delay ??= 0; e.stay ??= R.stay; e.flip ??= 1; },
+  update(e, game) {
+    const t = e.t, out = Math.max(0, t - R.enterTime - e.stay), inT = Math.min(1, t / R.enterTime);
+    e.y = e.restY - (1 - inT) ** 2 * (e.restY + 50) + Math.sin(t * 0.04) * 6 * inT - out * out * 0.03;
+    e.x = e.x0 + Math.sin(t * 0.014) * 46 * e.flip;
+    e.lx = e.x + 15 + Math.sin(t * 0.05) * 3; e.ly = e.y + 14;
+    e.tell = null;
+    if (out > 0) { if (e.y < -50) e.alive = false; return; }
+    const c = t - R.enterTime - e.delay;
+    if (c < 0) return;
+    const len = R.tell + R.volleys * R.every + R.rest, k = c % len;
+    if (k === 0 && c > 0) e.el = e.el === FIRE ? ICE : FIRE;
+    if (k === 0) game.sfx('omen');
+    if (k < R.tell) e.tell = { el: e.el, k: k / R.tell };
+    else if ((k - R.tell) % R.every === 0 && k < len - R.rest && farEnough(game, e.lx, e.ly)) {
+      fan(game, e.lx, e.ly, aim(game, e.lx, e.ly), R.fan.count, R.fan.arc, R.fan.speed, e.el);
+      game.sfx('enemyShot');
+    }
+  },
+};
 
 /* ---------- the practice effigy ---------- */
 

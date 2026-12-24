@@ -18,21 +18,35 @@ let mode = 'title';     // title | play | paused
 let ticks = 0;
 
 for (const ev of ['keydown', 'pointerdown']) window.addEventListener(ev, () => audio.unlock());
-const autoPause = () => { if (mode === 'play' && !game.over) mode = 'paused'; };
+const autoPause = () => { if (mode === 'play' && !game.over && !game.cleared) mode = 'paused'; };
 window.addEventListener('blur', autoPause);
-document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
+document.addEventListener('visibilitychange', () => { audio.sleep(document.hidden); if (document.hidden) autoPause(); });
+
+function toTitle() {
+  mode = 'title';
+  game.start(1);
+}
+toTitle();
 
 function tick() {
   ticks++;
   const inp = input.sample();
   if (mode === 'title') {
-    if (inp.start) { game.start(); mode = 'play'; }
+    const ids = Object.keys(CFG.difficulty), i = ids.indexOf(game.difficulty);
+    if (inp.left) game.setDifficulty(ids[Math.max(0, i - 1)]);
+    if (inp.right) game.setDifficulty(ids[Math.min(ids.length - 1, i + 1)]);
+    game.scroll += CFG.scroll; game.t++;
+    if (inp.start) { game.start(1); mode = 'play'; }
   } else if (mode === 'paused') {
     if (inp.pause) mode = 'play';
-  } else if (inp.pause && !game.over) {
+  } else if (inp.pause && !game.over && !game.cleared) {
     mode = 'paused';
   } else {
-    if (game.over && game.overT > 40 && inp.start) { game.start(); return; }
+    if (game.over && game.overT > 40) {
+      if (inp.start && game.useContinue()) return;
+      if (inp.start || inp.pause) return toTitle();
+    }
+    if (game.cleared && game.clearT > 150 && inp.start) return toTitle();
     debug?.keys(inp.raw);
     debug?.tick();
     game.tick(inp);
@@ -48,8 +62,9 @@ function draw() {
     moving: mode !== 'paused',
   });
   const g = renderer.ctx;
-  if (mode === 'title') ui.drawTitle(g, ticks);
+  if (mode === 'title') ui.drawTitle(g, ticks, game);
   if (mode === 'paused') ui.drawPause(g);
+  if (playing && game.cleared) ui.drawResults(g, game);
   if (game.over) ui.drawGameOver(g, game);
   if (playing) debug?.draw(g);
 }
@@ -67,6 +82,7 @@ function frame(now) {
   while (acc >= STEP - 0.001) { acc -= STEP; tick(); ran = true; }
   if (!ran) return;
   draw();
+  audio.music(mode === 'title' || game.over || game.cleared ? null : game.music, mode === 'paused');
   debug?.frame(now, performance.now() - t0);
 }
 requestAnimationFrame(frame);

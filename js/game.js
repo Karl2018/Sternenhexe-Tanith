@@ -2,7 +2,8 @@ import { CFG } from './config.js';
 import { EnemyShots, Bolts, HomingBolts } from './bullets.js';
 import { Particles } from './particles.js';
 import { Player } from './player.js';
-import { updateEnemy } from './enemies.js';
+import { updateEnemy, TYPES } from './enemies.js';
+import { segsTouch } from './obstacles.js';
 import { STAGES } from './stages.js';
 
 // All rules and simulation. Knows nothing about canvas, DOM or audio, so it
@@ -17,6 +18,7 @@ export class Game {
     this.particles = new Particles();
     this.player = new Player();
     this.enemies = [];
+    this.obstacles = [];
     this.invincible = false;   // debug only
     this.start(0);
   }
@@ -25,23 +27,37 @@ export class Game {
 
   start(stageIndex = 0, section = 0) {
     this.player.reset();
-    this.score = 0; this.chain = 0; this.bestChain = 0; this.hits = 0;
+    this.continues = CFG.player.continues;
+    this.score = 0; this.absorbed = 0; this.chain = 0; this.bestChain = 0; this.hits = 0;
     this.over = false; this.overT = 0;
     this.t = 0; this.hitStop = 0; this.shakeAmt = 0;
     this.heldSwitch = false; this.heldBurst = false;
+    this.scroll = 0;
     this.goTo(stageIndex, section);
+  }
+
+  // Back to the last checkpoint with fresh lives. Score starts again.
+  useContinue() {
+    if (this.continues <= 0) return false;
+    this.continues--;
+    this.player.reset();
+    this.score = 0; this.chain = 0; this.over = false; this.overT = 0;
+    this.goTo(this.stageIndex, this.checkpoint);
+    return true;
   }
 
   goTo(stageIndex, section = 0) {
     this.clearField();
     this.stageIndex = stageIndex;
+    this.checkpoint = 0;
+    this.boss = null; this.music = null; this.cleared = false; this.clearT = 0; this.banner = null;
     this.stage = STAGES[stageIndex]();
     this.stage.start(this, section);
   }
 
   clearField() {
     this.shots.clear(); this.bolts.clear(); this.homing.clear();
-    this.enemies.length = 0;
+    this.enemies.length = 0; this.obstacles.length = 0;
   }
 
   get multiplier() {
@@ -67,11 +83,14 @@ export class Game {
       this.heldSwitch = this.heldBurst = false;
     }
 
+    if (this.cleared) this.clearT++;
+    if (this.banner && --this.banner.t <= 0) this.banner = null;
     if (this.over) this.overT++;
     else this.player.update(inp, this);
 
     this.stage.update(this);
     for (const e of this.enemies) if (e.alive) updateEnemy(e, this);
+    for (const o of this.obstacles) if (o.alive) o.update(this);
     this.bolts.update();
     this.homing.update(this);
     this.shots.update();
@@ -82,9 +101,11 @@ export class Game {
   }
 
   sweepDead() {
-    let n = 0;
-    for (const e of this.enemies) if (e.alive) this.enemies[n++] = e;
-    this.enemies.length = n;
+    for (const list of [this.enemies, this.obstacles]) {
+      let n = 0;
+      for (const e of list) if (e.alive) list[n++] = e;
+      list.length = n;
+    }
   }
 
   hitEnemies() {
@@ -92,7 +113,15 @@ export class Game {
     for (let i = this.bolts.count - 1; i >= 0; i--) {
       const b = this.bolts.items[i];
       const e = this.enemyAt(b.x, b.y, W.radius);
-      if (!e) continue;
+      if (!e) {
+        for (const o of this.obstacles)
+          if (o.thin && o.alive && o.touches(b.x, b.y, W.radius)) {
+            this.bolts.kill(i);
+            o.hit(this, W.damage, b.x, b.y);
+            break;
+          }
+        continue;
+      }
       this.bolts.kill(i);
       this.particles.add(b.x, b.y, (Math.random() - 0.5) * 3, 1 + Math.random(), 9, 'violet');
       this.damage(e, W.damage);
@@ -116,17 +145,20 @@ export class Game {
   }
 
   damage(e, n) {
+    if (e.immune) return;
     e.hp -= n;
     e.flash = 3;
     this.score += CFG.score.boltHit * n * this.multiplier;
     if (e.hp > 0) { this.sfx('enemyHit'); return; }
+    if (TYPES[e.type].die) { TYPES[e.type].die(e, this); return; }   // bosses
     e.alive = false;
     this.score += e.score * this.multiplier;
-    this.shake(CFG.fx.shakeKill);
-    this.particles.burst(e.x, e.y, 50, 5, 40, 'ash', 2);
-    this.particles.burst(e.x, e.y, 24, 3, 30, 'violet', 2);
-    this.dissolveShots();
-    this.sfx('kill');
+    const big = e.maxHp > 200, n1 = big ? 50 : 8 + e.r;
+    this.particles.burst(e.x, e.y, n1, big ? 5 : 3.2, 40, 'ash', 2);
+    this.particles.burst(e.x, e.y, n1 >> 1, 3, 30, 'violet', big ? 2 : 1);
+    if (big) this.shake(CFG.fx.shakeKill);
+    if (CFG.enemies[e.type].clearsShots) this.dissolveShots();
+    this.sfx(big ? 'kill' : e.maxHp > 10 ? 'killMid' : 'killSmall');
   }
 
   dissolveShots() {
@@ -152,13 +184,17 @@ export class Game {
         return;
       }
     }
-    if (p.invuln === 0)
-      for (const e of this.enemies)
-        if ((e.x - p.x) ** 2 + (e.y - p.y) ** 2 < e.r * e.r) { this.hurt(); return; }
+    if (p.invuln > 0) return;
+    const pad = CFG.player.hitHalf - CFG.obstacles.forgive;
+    for (const o of this.obstacles)
+      if (o.alive && o.touches(p.x, p.y, pad)) { this.hurt(); return; }
+    for (const e of this.enemies)
+      if (e.alive && !e.harmless && ((e.x - p.x) ** 2 + (e.y - p.y) ** 2 < e.r * e.r
+        || (e.limbs && segsTouch(e.limbs, p.x, p.y, pad)))) { this.hurt(); return; }
   }
 
   absorb(s) {
-    this.chain++;
+    this.chain++; this.absorbed++;
     this.bestChain = Math.max(this.bestChain, this.chain);
     this.score += CFG.score.absorb * this.multiplier;
     this.player.absorb(this);
@@ -168,7 +204,7 @@ export class Game {
   }
 
   hurt() {
-    if (this.invincible) return;
+    if (this.invincible || this.cleared) return;
     const p = this.player;
     this.hits++;
     this.chain = 0;

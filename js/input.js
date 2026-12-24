@@ -56,6 +56,7 @@ export class Input {
       burst: e.has('burst'),
       pause: e.has('pause'),
       start: e.has('fire') || e.has('confirm'),
+      left: e.has('left'), right: e.has('right'),
       raw: new Set(this.rawEdges),
     };
     e.clear();
