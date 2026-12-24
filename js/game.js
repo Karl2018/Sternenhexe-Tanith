@@ -60,6 +60,7 @@ export class Game {
     this.clearField();
     this.stageIndex = stageIndex;
     this.checkpoint = 0;
+    this.wind = null; this.push = 0; this.rain = 0; this.rainX = 0; this.flash = 0;
     this.boss = null; this.music = null; this.cleared = false; this.clearT = 0; this.banner = null;
     this.stage = STAGES[stageIndex]();
     this.stage.start(this, section);
@@ -95,6 +96,7 @@ export class Game {
 
     if (this.cleared) this.clearT++;
     if (this.banner && --this.banner.t <= 0) this.banner = null;
+    this.blow();
     if (this.over) this.overT++;
     else this.player.update(inp, this);
 
@@ -149,6 +151,24 @@ export class Game {
       this.damage(e, A.boltDamage);
       this.sfx('burstHit');
     }
+  }
+
+  // Wind: the rain leans first (this.rain), the push follows (this.push).
+  gust(dir, dur) { this.wind = { dir, dur, t: 0 }; this.sfx('gust'); }
+
+  blow() {
+    const w = this.wind, C = CFG.wind;
+    let lean = 0;
+    this.push = 0;
+    if (w) {
+      const t = ++w.t - C.announce;
+      if (t < w.dur) lean = w.dir;
+      this.push = w.dir * C.push * Math.max(0, Math.min(1, t / C.ramp, (w.dur + C.ramp - t) / C.ramp));
+      if (t > w.dur + C.ramp) this.wind = null;
+    }
+    this.rain += (lean - this.rain) * 0.045;
+    this.rainX += this.rain * 2;
+    if (this.flash > 0) this.flash--;
   }
 
   // Is there masonry here?

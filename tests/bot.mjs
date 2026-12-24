@@ -30,18 +30,20 @@ export class Bot {
         if (rectTouch(r[t], s.x + s.vx * t, s.y + s.vy * t, 0)) return t;
       return Infinity;
     });
-    const wood = game.obstacles.filter(o => o.alive && !o.wall).map(o => {
+    const wood = game.obstacles.filter(o => o.alive && !o.wall && !o.cloud && (!o.bolt || o.shown)).map(o => {
+      if (o.bolt) return Array.from({ length: LOOK / STEP }, (_, i) => o.live(o.age + (i + 1) * STEP) ? o.world(o.age + (i + 1) * STEP) : []);
       const blind = o.kind !== 'still' && o.age < o.trigger, w = [];
       for (let t = STEP; t <= LOOK; t += STEP) w.push(o.world(o.age + t, blind));
       return w;
     });
     // a person also sees a slow bough coming from far off
-    this.far = game.obstacles.filter(o => o.alive && !o.wall).flatMap(o => {
+    this.far = game.obstacles.filter(o => o.alive && !o.wall && !o.cloud && !o.bolt).flatMap(o => {
       const blind = o.kind !== 'still' && o.age < o.trigger;
       const falling = o.kind !== 'still' && !blind;
       const times = falling ? [58, 62, 66, 70, 74, 78, 82, 86, 90, 95, 100, 110, 125, 150, 180, 210] : [62, 80, 100, 125, 150, 180, 210];
       return times.map(t => o.world(o.age + t, blind));
     });
+    this.push = game.push;
     const bodies = game.enemies.filter(e => e.alive && !e.harmless);
     // drift towards something worth shooting
     this.homeX = 180;
@@ -113,6 +115,7 @@ export class Bot {
     const safe = p.invuln;
     const taken = new Uint8Array(near.length);
     for (let t = 1; t <= LOOK; t++) {
+      if (this.push) x = Math.max(B.left, Math.min(B.right, x + this.push));
       if (t <= commit) {
         x = Math.max(B.left, Math.min(B.right, x + dx * v));
         y = Math.max(B.top, Math.min(B.bottom, y + dy * v));

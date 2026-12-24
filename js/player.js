@@ -29,9 +29,9 @@ export class Player {
     const sp = inp.focus ? P.focusSpeed : P.speed;
     const b = P.bounds;
     const ox = this.x, oy = this.y;
-    this.x = Math.max(b.left, Math.min(b.right, this.x + dx * sp));
+    this.x = Math.max(b.left, Math.min(b.right, this.x + dx * sp + game.push));
     this.y = Math.max(b.top, Math.min(b.bottom, this.y + dy * sp));
-    this.vx = this.x - ox; this.vy = this.y - oy;
+    this.vx = dx * sp && this.x - ox; this.vy = this.y - oy;
     this.bank += (this.vx / P.speed - this.bank) * P.bankRate;
 
     if (inp.switch) {

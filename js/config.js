@@ -1,7 +1,7 @@
 // Every balance value lives here. Speeds are pixels per tick, times are ticks
 // (60 ticks = 1 second) unless a name says otherwise.
 
-export const VERSION = '0.3.0';
+export const VERSION = '0.4.0';
 
 export const FIRE = 0;
 export const ICE = 1;
@@ -64,6 +64,18 @@ export const CFG = {
     warn: 66,             // shake, dust and chevrons before stone moves (1.1 s)
   },
 
+  lightning: {
+    warn: 52,             // thin flickering line first (0.87 s)
+    strike: 16,
+    radius: 5,
+  },
+
+  wind: {
+    announce: 75,         // the rain leans this long before the push arrives
+    push: 0.8,            // px per tick; focus speed alone can beat it
+    ramp: 30,
+  },
+
   stage: { card: 170, bossDelay: 110, resultDelay: 50 },
 
   score: {
@@ -118,6 +130,33 @@ export const CFG = {
     },
     gargoyle: { hp: 16, radius: 10, score: 400, wake: 96, tell: 42, swoop: 3.1, fan: { count: 5, arc: 0.9, speed: 2.3 } },
     turret: { hp: 40, radius: 9, score: 400, tell: 42, burst: 5, gap: 9, every: 116, speed: 2.4, lowest: 270 },
+
+    harpy: {
+      hp: 85, radius: 13, score: 700,
+      enterTime: 56, hover: 330, tell: 42, every: 92, dive: 3.0, diveWarn: 40,
+      fan: { count: 5, arc: 1.0, speed: 2.2 },
+    },
+    wisp: { hp: 9, radius: 9, score: 250, speed: 1.35, tell: 34, every: 118, ring: { count: 6, speed: 1.6 } },
+    wyvern: {
+      hp: 190, radius: 19, score: 2500, speed: 0.75,
+      tell: 50, breath: 66, rest: 26, every: 8,
+      fan: { count: 3, arc: 0.7, speed: 2.1 },
+    },
+
+    matriarch: {
+      hp: 2800, radius: 25, score: 50000,
+      restY: 104, enterTime: 160, sway: 46, swayRate: 0.013,
+      phases: [1, 0.68, 0.34],
+      tell: 54, rest: 42, stagger: 100, deathTime: 220,
+      attacks: {
+        plumes:  { duration: 290, every: 34, count: 6, arc: 1.15, speed: 2.25 },
+        bolts:   { duration: 380, every: 84, spread: 120, shotEvery: 44, count: 3, arc: 0.7, speed: 2.0 },
+        chain:   { duration: 400, every: 74, first: 62, ringEvery: 74, count: 16, speed: 1.8 },
+        gale:    { duration: 420, every: 8, band: 74, gap: 44, speed: 2.2 },
+        dive:    { duration: 330, pass: 150, warn: 58, cross: 30, radius: 16, fall: 1.7, gap: 24 },
+        tempest: { duration: 440, every: 62, count: 21, speed: 1.95, boltEvery: 88 },
+      },
+    },
 
     sentinel: {
       hp: 2900, radius: 27, score: 40000,

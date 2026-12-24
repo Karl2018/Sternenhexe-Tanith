@@ -40,6 +40,7 @@ export function beginDeath(e, game) {
   e.dying = true; e.dyT = 0; e.immune = true; e.harmless = true; e.limbs = null; e.tell = null; e.hp = 0;
   game.dissolveShots();
   game.obstacles.length = 0;
+  game.wind = null;
   game.score += e.score * game.multiplier;
   game.hitStop = 14;
   game.shake(CFG.fx.shakeHit);

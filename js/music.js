@@ -68,7 +68,43 @@ const sentinel = {
   ],
 };
 
+// The Weeping Sky: C minor, restless arpeggio like rain on slate.
+const ARP = [0, 1, 2, 3, 2, 1, 2, 3, 0, 1, 2, 3, 2, 1, 3, 2];
+const arpBar = (c, up = 12) => Object.fromEntries(ARP.map((i, s) => [s, [c[1 + i % 3] + (i > 2 ? up * 2 : up), 1]]));
+const SKY = [[36, 60, 63, 67], [36, 60, 63, 67], [32, 60, 63, 68], [32, 59, 62, 68], [41, 60, 65, 68], [36, 60, 63, 67], [37, 61, 65, 68], [31, 59, 62, 67]];
+const skySong = {
+  bpm: 104, bars: 16,
+  chords: SKY,
+  tracks: [
+    { voice: 'drone', chord: 'root', steps: [0], len: 16, vel: 0.26 },
+    { voice: 'pluck', vel: 0.075, bars: SKY.map(c => arpBar(c)) },
+    { voice: 'pad', chord: 'upper', steps: [0], len: 16, vel: 0.06, from: 4 },
+    { voice: 'drum', steps: [0, 6, 10], vel: 0.5, from: 4 },
+    { voice: 'breath', steps: [0, 8], vel: 0.07 },
+    { voice: 'choir', vel: 0.085, from: 8, bars: [
+      { 0: [72, 12], 12: [74, 4] }, { 0: [75, 16] }, { 0: [72, 8], 8: [68, 8] }, { 0: [71, 16] },
+      { 0: [72, 8], 8: [77, 8] }, { 0: [75, 12], 12: [74, 4] }, { 0: [73, 16] }, { 0: [71, 8], 8: [74, 8] }] },
+  ],
+};
+
+// Windsbraut: the fastest piece, triplet gallop against the storm.
+const matriarch = {
+  bpm: 156, bars: 16,
+  chords: [[36, 63, 67, 72], [36, 63, 67, 72], [32, 63, 68, 72], [31, 62, 67, 71], [41, 65, 68, 72], [37, 65, 68, 73], [36, 63, 67, 72], [31, 62, 65, 71]],
+  tracks: [
+    { voice: 'saw', chord: 'riff', steps: [0, 2, 3, 4, 6, 7, 8, 10, 11, 12, 14, 15], riff: [0, 0, 0, 12, 0, 0, 7, 0, 0, 8, 7, 3], len: 1.1, vel: 0.18 },
+    { voice: 'choir', chord: 'upper', steps: [0], len: 15, vel: 0.07 },
+    { voice: 'drum', steps: [0, 3, 6, 8, 11, 14], vel: 0.7 },
+    { voice: 'snare', steps: [4, 12], vel: 0.3 },
+    { voice: 'tick', steps: [2, 6, 10, 14], vel: 0.06 },
+    { voice: 'viol', vel: 0.12, from: 4, bars: [
+      { 0: [84, 4], 4: [82, 4], 8: [80, 4], 12: [79, 4] }, { 0: [75, 16] }, { 0: [80, 8], 8: [84, 8] }, { 0: [83, 16] },
+      { 0: [84, 6], 6: [80, 6], 12: [77, 4] }, { 0: [85, 12], 12: [84, 4] }, { 0: [79, 8], 8: [75, 8] }, { 0: [74, 8], 8: [77, 8] }] },
+  ],
+};
+
 export const SONGS = {
+  sky: compile(skySong), matriarch: compile(matriarch),
   bastion: compile(bastion), sentinel: compile(sentinel), gallowwood: compile(gallowwood), stag: compile(stag) };
 
 // Flattens a song into one event list per step.

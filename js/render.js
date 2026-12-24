@@ -3,6 +3,7 @@ import * as S from './sprites.js';
 import { buildTanith, CHEST_X, CHEST_Y, FLUTTER, BANKS } from './art/tanith.js';
 import { buildGallowwood } from './art/gallowwood.js';
 import { buildBastion } from './art/bastion.js';
+import { buildSky } from './art/sky.js';
 import { stampSegs } from './art/pixel.js';
 
 const { w: W, h: H } = CFG.view;
@@ -10,6 +11,7 @@ const TINT = {
   fire: ['#ffc247', '#ff7417', '#7a2408'],
   ice: ['#f2fcff', '#8fd2ff', '#2b5f8f'],
   violet: ['#e3c4ff', '#a45cff', '#4b2380'],
+  bolt: ['#fffdf0', '#f3ecb4', '#8d8656'],
   bone: ['#efe4c8', '#a8957a', '#4c4038'],
   ember: ['#c4501c', '#7a2f16', '#3a1a12'],
   frost: ['#a9cfe2', '#5f7f94', '#2c3f4d'],
@@ -28,7 +30,10 @@ export class Renderer {
     this.shots = S.buildShots();
     this.aura = [S.buildAura(FIRE), S.buildAura(ICE)];
     this.tanith = buildTanith();
-    this.themes = { range: this.buildRange(), gallowwood: buildGallowwood(), bastion: buildBastion() };
+    // each stage's art is drawn the first time it is needed
+    this.builders = { range: () => this.buildRange(), gallowwood: buildGallowwood, bastion: buildBastion, sky: buildSky };
+    this.themes = {};
+    this.calm = false;        // reduced flashing
     this.resize();
     window.addEventListener('resize', () => this.resize());
   }
@@ -49,15 +54,15 @@ export class Renderer {
     const g = this.ctx;
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.imageSmoothingEnabled = false;
-    const theme = this.themes[game.stage.theme];
-    theme.backdrop(g, game.scroll);
+    const id = game.stage.theme, theme = this.themes[id] ??= this.builders[id]();
+    theme.backdrop(g, game.scroll, game, this);
     theme.motes ? theme.motes(g, game) : this.drawMotes(g, game);
 
     const sh = moving ? game.shakeAmt : 0;
     g.setTransform(1, 0, 0, 1, Math.round((Math.random() - 0.5) * sh * 2), Math.round((Math.random() - 0.5) * sh * 2));
     this.t = game.t;
     for (const e of game.enemies) if (e === game.boss) theme.enemies[e.type](g, e, this);
-    for (const o of game.obstacles) o.wall ? theme.wall(g, o) : this.drawBranch(g, o);
+    for (const o of game.obstacles) o.wall ? theme.wall(g, o) : o.cloud || o.bolt ? theme.obstacle(g, o) : this.drawBranch(g, o);
     for (const e of game.enemies) if (e !== game.boss) theme.enemies[e.type](g, e, this);
     this.drawBolts(g, game);
     this.drawParticles(g, game.particles);
@@ -213,6 +218,7 @@ export class Renderer {
         circle(q[0] + (q[2] - q[0]) * k, q[1] + (q[3] - q[1]) * k, Math.max(0.5, q[4] + (q[5] - q[4]) * k - CFG.obstacles.forgive), '#ff00d0');
     };
     for (const o of game.obstacles) {
+      if (o.cloud || (o.bolt && !o.live(o.age))) continue;
       if (!o.wall) { wood(o.segs); continue; }
       g.strokeStyle = '#ff00d0'; g.strokeRect(o.rect[0] + 0.5, o.rect[1] + 0.5, o.w - 1, o.h - 1);
     }

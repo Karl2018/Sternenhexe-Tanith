@@ -131,6 +131,51 @@ export class Wall {
   touches(x, y, pad) { return rectTouch(this.rect, x, y, pad); }
 }
 
+// Lightning. A thin line flickers along the exact path for
+// CFG.lightning.warn ticks, then the bolt burns there briefly. Ends may drift
+// with the clouds they join. `delay` keeps a link of a chain hidden until due.
+export class Lightning {
+  constructor({ x0, y0, x1, y1, vy = 0, delay = 0, warn = CFG.lightning.warn, strike = CFG.lightning.strike, r = CFG.lightning.radius, wake = false }) {
+    Object.assign(this, { x0, y0, x1, y1, vy, delay, warn, strike, r, wake });
+    this.bolt = true; this.alive = true; this.age = 0;
+    this.segs = this.world(0);
+  }
+  get shown() { return this.age >= this.delay; }
+  get charge() { return Math.min(1, (this.age - this.delay) / this.warn); }
+  live(age) { const t = age - this.delay - this.warn; return t >= 0 && t < this.strike; }
+  world(age) { const d = this.vy * age; return [[this.x0, this.y0 + d, this.x1, this.y1 + d, this.r, this.r]]; }
+  update(game) {
+    this.age++;
+    this.segs = this.world(this.age);
+    const t = this.age - this.delay;
+    if (t === 1) game.sfx('static');
+    if (t === this.warn) {
+      if (!this.wake) { game.sfx('thunder'); game.shake(CFG.fx.shakeCrack); game.flash = 5; }
+      const s = this.segs[0];
+      game.particles.burst(Math.max(4, Math.min(W - 4, s[2])), Math.min(H - 6, s[3]), 10, 4, 20, 'bolt', 2);
+    }
+    if (t >= this.warn + this.strike) this.alive = false;
+  }
+  touches(x, y, pad) { return this.live(this.age) && segsTouch(this.segs, x, y, pad); }
+}
+
+// A thunderhead: harmless in itself, it only anchors lightning.
+export class Cloud {
+  constructor({ x, y, fromX = x, vy = 0, ttl = Infinity }) {
+    Object.assign(this, { x1: x, y0: y, fromX, vy, ttl });
+    this.cloud = true; this.alive = true; this.age = 0; this.x = fromX; this.y = y; this.lit = 0;
+  }
+  update() {
+    this.age++;
+    const k = Math.min(1, this.age / 50);
+    this.x = this.fromX + (this.x1 - this.fromX) * k * (2 - k);
+    this.y = this.y0 + this.vy * this.age;
+    if (this.age > this.ttl) this.x += (this.x1 < W / 2 ? -1 : 1) * (this.age - this.ttl) * 1.5;
+    if (this.y > H + 40 || this.age > this.ttl + 90) this.alive = false;
+  }
+  touches() { return false; }
+}
+
 export const rectTouch = (r, x, y, pad) => x > r[0] - pad && x < r[2] + pad && y > r[1] - pad && y < r[3] + pad;
 
 export function segsTouch(segs, x, y, pad) {

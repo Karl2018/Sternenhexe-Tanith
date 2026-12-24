@@ -173,6 +173,7 @@ const VOICES = {
   organ(a, t, n, v, d) {
     for (const [m, k] of [[1, 1], [2, 0.55], [3, 0.28], [4, 0.18]]) a.note('sine', hz(n) * m, t, d, v * k, { attack: 0.09, release: 0.35, send: 0.5 });
   },
+  pluck(a, t, n, v) { a.note('triangle', hz(n), t, 0.05, v, { attack: 0.003, release: 0.22, send: 0.7 }); },
   drip(a, t, n, v) { a.note('sine', hz(n), t, 0.05, v, { slide: hz(n) * 1.5, attack: 0.002, release: 0.12, send: 1 }); },
   anvil(a, t, n, v) { for (const f of [523, 1245, 2093]) a.note('triangle', f, t, 0.03, v * 0.4, { attack: 0.001, release: 0.35, send: 0.6 }); a.hush(t, 0.06, v * 0.5, 'highpass', 4000); },
   heart(a, t, n, v) { a.note('sine', 72, t, 0.16, v, { slide: 36, attack: 0.004, release: 0.14, send: 0.2 }); },
@@ -186,7 +187,7 @@ const VOICES = {
   tick(a, t, n, v) { a.hush(t, 0.05, v, 'highpass', 6500); },
 };
 
-const GAP = { shoot: 0.06, absorb: 0.045, enemyHit: 0.05, enemyShot: 0.07, burstHit: 0.04, killSmall: 0.05, chip: 0.05, stone: 0.07, grind: 0.12, omen: 0.1 };
+const GAP = { shoot: 0.06, absorb: 0.045, enemyHit: 0.05, enemyShot: 0.07, burstHit: 0.04, killSmall: 0.05, chip: 0.05, stone: 0.07, grind: 0.12, static: 0.1, thunder: 0.12, omen: 0.1 };
 const MINOR = [0, 2, 3, 5, 7, 8, 10];
 const SOUNDS = {
   shoot: a => a.tone('triangle', 620, 240, 0.06, 0.07),
@@ -207,6 +208,10 @@ const SOUNDS = {
   enemyShot: a => a.noise('bandpass', 900, 350, 0.09, 0.16),
   enemyHit: a => a.noise('bandpass', 1500, 700, 0.035, 0.1),
   chip: a => a.noise('bandpass', 2600, 1400, 0.05, 0.2),
+  static: a => { for (let i = 0; i < 7; i++) a.noise('highpass', 5200, 3800, 0.035, 0.12, i * 0.11 + Math.random() * 0.04); },
+  thunder: a => { a.noise('highpass', 2600, 500, 0.14, 0.6); a.noise('lowpass', 900, 50, 1.3, 0.9, 0.03); a.tone('sine', 90, 28, 0.8, 0.4, 0.03); },
+  gust: a => { a.noise('bandpass', 280, 900, 1.3, 0.7); a.noise('bandpass', 900, 350, 2.2, 0.55, 1.1); },
+  shriek: a => { a.tone('sawtooth', 1250, 520, 0.6, 0.13); a.tone('square', 1310, 480, 0.55, 0.05, 0.03); a.noise('bandpass', 2600, 1200, 0.5, 0.25); },
   stone: a => a.noise('bandpass', 3200, 1800, 0.03, 0.09),
   grind: a => { a.noise('lowpass', 260, 190, 1.0, 0.7); a.noise('bandpass', 620, 380, 0.9, 0.22); a.tone('sawtooth', 48, 42, 0.9, 0.12); },
   slam: a => { a.tone('sine', 120, 30, 0.45, 0.7); a.noise('lowpass', 1400, 80, 0.4, 0.8); },

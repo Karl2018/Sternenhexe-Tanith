@@ -199,6 +199,83 @@ TYPES.turret = {
   },
 };
 
+/* ---------- The Weeping Sky ---------- */
+
+// Hovers and throws feathers, then folds her wings and drops on Tanith.
+const Y = CFG.enemies.harpy;
+TYPES.harpy = {
+  init(e) { e.x1 = e.x; e.restY = e.y; e.x0 = e.x + (e.side ?? 0) * 150; e.y = -40; e.delay ??= 0; e.hover ??= Y.hover; },
+  update(e, game) {
+    const t = e.t, k = Math.min(1, t / Y.enterTime), h = t - Y.enterTime;
+    e.tell = null;
+    if (h < e.hover) {
+      e.x = e.x0 + (e.x1 - e.x0) * k * (2 - k) + Math.sin(Math.max(0, h) * 0.022) * 34;
+      e.y = e.restY - (1 - k) ** 2 * (e.restY + 40) + Math.sin(t * 0.06) * 5;
+      const c = h - e.delay;
+      if (c < 0) return;
+      const q = c % Y.every;
+      if (q < Y.tell) e.tell = { el: e.el, k: q / Y.tell };
+      if (q === Y.tell && farEnough(game, e.x, e.y)) {
+        fan(game, e.x, e.y + 8, aim(game, e.x, e.y), Y.fan.count, Y.fan.arc, Y.fan.speed, e.el);
+        game.sfx('enemyShot');
+      }
+      return;
+    }
+    // rears up, aims, then falls in a straight line
+    const d = h - e.hover;
+    if (d < Y.diveWarn) { e.y -= 0.5; e.folding = true; return; }
+    if (d === Y.diveWarn) {
+      const a = aim(game, e.x, e.y);
+      e.dx = Math.cos(a) * Y.dive; e.dy = Math.max(1.2, Math.sin(a) * Y.dive);
+      game.sfx('shriek');
+    }
+    e.x += e.dx; e.y += e.dy;
+    if (e.y > CFG.view.h + 30 || e.x < -40 || e.x > CFG.view.w + 40) e.alive = false;
+  },
+};
+
+// Drifts down in a slow corkscrew and pulses.
+const V = CFG.enemies.wisp;
+TYPES.wisp = {
+  init(e) { e.x0 = e.x; e.turn ??= 1; e.phase ??= 0; e.delay ??= 40; },
+  update(e, game) {
+    const a = e.t * 0.032 * e.turn + e.phase;
+    e.x = e.x0 + Math.sin(a) * 44;
+    e.y = -20 + e.t * V.speed * 0.62 + Math.cos(a) * 26;
+    e.tell = null;
+    const c = e.t - e.delay;
+    if (c >= 0 && e.y > 10 && e.y < 260) {
+      const k = c % V.every;
+      if (k < V.tell) e.tell = { el: e.el, k: k / V.tell };
+      if (k === V.tell && farEnough(game, e.x, e.y)) { ring(game, e.x, e.y, V.ring.count, V.ring.speed, e.el, e.t * 0.05); game.sfx('enemyShot'); }
+    }
+    if (e.y > CFG.view.h + 30) e.alive = false;
+  },
+};
+
+// Crosses high up, breathing a curtain of one element, then the other.
+const Z = CFG.enemies.wyvern;
+TYPES.wyvern = {
+  init(e) { e.dir = -e.side; e.x = CFG.view.w / 2 + e.side * 240; e.restY = e.y; e.el ??= FIRE; e.start = 60; },
+  update(e, game) {
+    e.x += e.dir * Z.speed * (e.t < 60 ? 2 : 1);
+    e.y = e.restY + Math.sin(e.t * 0.035) * 9;
+    e.mx = e.x + e.dir * 34; e.my = e.y + 6;
+    e.tell = null;
+    if (e.dir * (e.x - CFG.view.w / 2) > 250) { e.alive = false; return; }
+    const c = e.t - e.start;
+    if (c < 0 || e.mx < 6 || e.mx > CFG.view.w - 6) return;
+    const len = Z.tell + Z.breath + Z.rest, k = c % len;
+    e.now = Math.floor(c / len) % 2 ? 1 - e.el : e.el;
+    if (k === 0) game.sfx('omen');
+    if (k < Z.tell) e.tell = { el: e.now, k: k / Z.tell };
+    else if (k < Z.tell + Z.breath && (k - Z.tell) % Z.every === 0 && farEnough(game, e.mx, e.my)) {
+      fan(game, e.mx, e.my, Math.PI / 2 + Math.sin(k * 0.09) * 0.7, Z.fan.count, Z.fan.arc, Z.fan.speed, e.now);
+      game.sfx('enemyShot');
+    }
+  },
+};
+
 /* ---------- the practice effigy ---------- */
 
 const E = CFG.enemies.effigy;

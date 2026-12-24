@@ -10,6 +10,7 @@ const diffs = process.env.DIFF ? [process.env.DIFF] : Object.keys(CFG.difficulty
 const STAGES = {
   1: ['cinder', 'rime', 'twin', 'boughs', 'lunge', 'weave'],
   2: ['gaze', 'slam', 'twin', 'press', 'weave'],
+  3: ['plumes', 'bolts', 'chain', 'gale', 'dive', 'tempest'],
 };
 const picked = process.env.STAGE ? [process.env.STAGE] : Object.keys(STAGES);
 const where = g => `${g.stage.marks.findLast(m => m.t <= g.stage.clock).name} clock ${g.stage.clock} ${g.boss?.atkName ?? ''}`;

@@ -61,7 +61,7 @@ export function drawResults(g, game) {
   dim(g, Math.min(0.72, game.clearT / 40));
   const t = game.clearT, r = game.result;
   const after = STAGES[game.stageIndex + 1]?.();
-  const next = after ? `NEXT: STAGE ${after.numeral} - ${after.name}` : 'THE WEEPING SKY IS STILL TO COME';
+  const next = after ? `NEXT: STAGE ${after.numeral} - ${after.name}` : 'THE LAST OATH IS STILL TO COME';
   if (t < 30) return;
   text(g, game.stage.name, W / 2, 104, BONE, 0.5, 3);
   text(g, game.stage.clearText, W / 2, 134, RED, 0.5);

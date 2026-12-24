@@ -5,7 +5,7 @@ import { Game } from '../js/game.js';
 import { CFG, FIRE, ICE } from '../js/config.js';
 import { EFFIGY_PATTERNS } from '../js/enemies.js';
 import { Bot } from './bot.mjs';
-import { Wall } from '../js/obstacles.js';
+import { Wall, Lightning } from '../js/obstacles.js';
 
 const idle = { dx: 0, dy: 0, fire: false, focus: false, switch: false, burst: false };
 function empty() {
@@ -154,4 +154,24 @@ test('the next stage keeps score, lives and meter', () => {
   g.score = 500; g.player.lives = 2; g.player.meter = 44; g.hits = 1;
   assert.ok(g.nextStage());
   assert.deepEqual([g.stageIndex, g.score, g.player.lives, g.player.meter, g.hits], [2, 500, 2, 44, 0]);
+});
+
+test('lightning shows its path for 0.8 s before it can hurt', () => {
+  const g = empty(), p = g.player;
+  g.obstacles.push(new Lightning({ x0: p.x, y0: 0, x1: p.x, y1: 480 }));
+  run(g, 48);
+  assert.equal(p.lives, 3);
+  run(g, CFG.lightning.warn);
+  assert.equal(p.lives, 2);
+});
+
+test('rain leans well before the wind pushes, and focus speed can beat it', () => {
+  const g = empty(), x = g.player.x;
+  g.gust(1, 100);
+  run(g, CFG.wind.announce);
+  assert.ok(g.rain > 0.9);
+  assert.equal(g.player.x, x);
+  run(g, 60);
+  assert.ok(g.player.x > x);
+  assert.ok(CFG.wind.push < CFG.player.focusSpeed);
 });
