@@ -36,7 +36,40 @@ const stag = {
   ],
 };
 
-export const SONGS = { gallowwood: compile(gallowwood), stag: compile(stag) };
+// The Sunken Bastion: an organ under water, E minor, marching very slowly.
+const bastion = {
+  bpm: 86, bars: 16,
+  chords: [[40, 59, 64, 67], [40, 60, 64, 69], [36, 60, 64, 67], [35, 59, 63, 66], [40, 59, 64, 67], [41, 60, 65, 69], [33, 60, 64, 69], [35, 59, 63, 69]],
+  tracks: [
+    { voice: 'drone', chord: 'root', steps: [0], len: 16, vel: 0.28 },
+    { voice: 'organ', chord: 'upper', steps: [0], len: 15, vel: 0.07 },
+    { voice: 'drum', steps: [0, 10], vel: 0.45 },
+    { voice: 'anvil', steps: [8], vel: 0.09, from: 4 },
+    { voice: 'drip', vel: 0.09, bars: [{ 3: 88 }, { 7: 83, 13: 91 }, { 2: 84 }, { 11: 90 }] },
+    { voice: 'organ', vel: 0.085, from: 8, bars: [
+      { 0: [71, 6], 6: [72, 2], 8: [71, 4], 12: [67, 4] }, { 0: [69, 12], 12: [71, 4] }, { 0: [72, 8], 8: [71, 4], 12: [67, 4] }, { 0: [66, 16] },
+      { 0: [71, 6], 6: [74, 2], 8: [76, 8] }, { 0: [77, 12], 12: [76, 4] }, { 0: [72, 8], 8: [69, 8] }, { 0: [71, 8], 8: [75, 8] }] },
+  ],
+};
+
+// Grauwacht: stone fists on every beat.
+const sentinel = {
+  bpm: 126, bars: 16,
+  chords: [[40, 64, 67, 71], [40, 64, 67, 71], [41, 65, 69, 72], [40, 64, 67, 71], [36, 64, 67, 72], [38, 62, 66, 69], [41, 65, 69, 72], [35, 63, 66, 71]],
+  tracks: [
+    { voice: 'saw', chord: 'riff', steps: [0, 3, 4, 6, 8, 11, 12, 14], riff: [0, 0, 7, 0, 1, 0, 12, 10], len: 2, vel: 0.19 },
+    { voice: 'organ', chord: 'upper', steps: [0, 8], len: 7, vel: 0.075 },
+    { voice: 'drum', steps: [0, 4, 8, 11, 12], vel: 0.75 },
+    { voice: 'anvil', steps: [4, 12], vel: 0.2 },
+    { voice: 'snare', steps: [4, 12, 15], vel: 0.24, from: 4 },
+    { voice: 'choir', vel: 0.1, from: 8, bars: [
+      { 0: [76, 8], 8: [79, 8] }, { 0: [78, 6], 6: [76, 10] }, { 0: [77, 16] }, { 0: [76, 8], 8: [71, 8] },
+      { 0: [79, 12], 12: [76, 4] }, { 0: [78, 8], 8: [74, 8] }, { 0: [77, 8], 8: [81, 8] }, { 0: [75, 16] }] },
+  ],
+};
+
+export const SONGS = {
+  bastion: compile(bastion), sentinel: compile(sentinel), gallowwood: compile(gallowwood), stag: compile(stag) };
 
 // Flattens a song into one event list per step.
 function compile(song) {

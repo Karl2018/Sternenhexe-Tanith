@@ -1,7 +1,7 @@
 import { FIRE, ICE, CFG } from '../config.js';
 import { spawnEnemy } from '../enemies.js';
 import { Branch } from '../obstacles.js';
-import '../bosses.js';
+import '../bosses/stag.js';
 
 // STAGE 1. Teaches one element at a time, then switching.
 // Order of ideas: crows, fire, branches, ice, brittle branches, lanterns that
@@ -80,7 +80,7 @@ export function gallowwood() {
   return {
     name: 'THE GALLOWWOOD', numeral: 'I', epigraph: 'WHAT WAS HANGED HERE STILL GROWS.', theme: 'gallowwood',
     music: 'gallowwood', bossMusic: 'stag', boss: 'stag',
-    script, bossAt: 7100,
+    script, bossAt: 7100, clearText: 'THE STAG LIES STILL',
     marks: [
       { name: 'DEAD EAVES', t: 0 }, { name: 'FIRST FROST', t: 1700 }, { name: 'LANTERNS', t: 2940 },
       { name: 'CREAKING BOUGHS', t: 3800, checkpoint: true }, { name: 'HANGING CHOIR', t: 5160 },

@@ -1,7 +1,7 @@
 // Every balance value lives here. Speeds are pixels per tick, times are ticks
 // (60 ticks = 1 second) unless a name says otherwise.
 
-export const VERSION = '0.2.0';
+export const VERSION = '0.3.0';
 
 export const FIRE = 0;
 export const ICE = 1;
@@ -60,6 +60,10 @@ export const CFG = {
     forgive: 1,           // px shaved off the visible edge
   },
 
+  walls: {
+    warn: 66,             // shake, dust and chevrons before stone moves (1.1 s)
+  },
+
   stage: { card: 170, bossDelay: 110, resultDelay: 50 },
 
   score: {
@@ -85,7 +89,7 @@ export const CFG = {
     minSwitchWarning: 24, // 0.4 s: no pattern may demand a faster switch
   },
 
-  fx: { shakeHit: 7, shakeBurst: 3, shakeKill: 4, shakeCrack: 2, shakeRoar: 6, ashMotes: 46 },
+  fx: { shakeHit: 7, shakeBurst: 3, shakeKill: 4, shakeCrack: 2, shakeSlam: 4, shakeRoar: 6, ashMotes: 46 },
 
   audio: { master: 0.5, music: 0.55, ducked: 0.18 },
 
@@ -105,6 +109,29 @@ export const CFG = {
       enterTime: 70, stay: 760, tell: 54,
       volleys: 4, every: 22, rest: 34,
       fan: { count: 3, arc: 0.6, speed: 2.2 },
+    },
+
+    armour: {
+      hp: 135, radius: 15, score: 1000,
+      enterTime: 70, stay: 620, stalk: 0.55, tell: 50, every: 118,
+      cleave: { count: 8, arc: 1.4, speed: 2.0, waves: 2, gap: 16 },
+    },
+    gargoyle: { hp: 16, radius: 10, score: 400, wake: 96, tell: 42, swoop: 3.1, fan: { count: 5, arc: 0.9, speed: 2.3 } },
+    turret: { hp: 40, radius: 9, score: 400, tell: 42, burst: 5, gap: 9, every: 116, speed: 2.4, lowest: 270 },
+
+    sentinel: {
+      hp: 2900, radius: 27, score: 40000,
+      restY: 104, enterTime: 170, sway: 30, swayRate: 0.01,
+      phases: [1, 0.68, 0.34],
+      tell: 54, rest: 44, stagger: 100, deathTime: 220,
+      blockW: 66, blockH: 30, moveTime: 52,
+      attacks: {
+        gaze:  { duration: 290, every: 46, count: 9, arc: 1.6, speed: 2.15 },
+        slam:  { duration: 330, every: 100, reach: 205, height: 46, strike: 13, hold: 34, retreat: 44, shotEvery: 50, count: 3, arc: 0.6, speed: 1.9 },
+        twin:  { duration: 500, turn: 125, wait: 40, every: 15, count: 3, arc: 0.42, speed: 2.25 },
+        press: { duration: 470, depth: 84, close: 70, every: 62, count: 22, speed: 1.9 },
+        weave: { duration: 430, every: 6, arms: 6, turn: 0.012, speed: 1.95 },
+      },
     },
 
     stag: {

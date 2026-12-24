@@ -1,6 +1,7 @@
 import { CFG } from './config.js';
 import { spawnEnemy, EFFIGY_PATTERNS } from './enemies.js';
 import { gallowwood } from './stages/gallowwood.js';
+import { bastion } from './stages/bastion.js';
 
 // A stage is { name, sections, start(game, section), update(game) }.
 // `sections` are the jump points that debug mode can select.
@@ -69,4 +70,4 @@ export function practiceRange() {
 }
 
 // Index 0 is the debug practice range; 1 to 4 are the real stages.
-export const STAGES = [practiceRange, () => new ScriptedStage(gallowwood())];
+export const STAGES = [practiceRange, () => new ScriptedStage(gallowwood()), () => new ScriptedStage(bastion())];

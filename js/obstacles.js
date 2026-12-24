@@ -82,6 +82,57 @@ export class Branch {
   }
 }
 
+// Masonry. Always hurts, and stops every shot from either side, so it is also
+// cover. A wall slides by a list of moves { at, dx, dy, time }; each one is
+// announced CFG.walls.warn ticks ahead unless it is marked quiet (a retreat).
+export class Wall {
+  constructor({ x, y, w, h, vy = CFG.scroll, kind = 'block', moves = [], ttl = Infinity }) {
+    Object.assign(this, { x0: x, y0: y, w, h, vy, kind, moves, ttl });
+    this.wall = true; this.alive = true; this.age = 0;
+    this.rect = this.at(0);
+  }
+  // Position at a given age. `seen` hides moves not yet announced by then.
+  at(age, seen = Infinity) {
+    let x = this.x0, y = this.y0 + this.vy * age;
+    for (const m of this.moves) {
+      if (m.at >= age || m.at - CFG.walls.warn > seen) continue;
+      let k = Math.min(1, (age - m.at) / m.time);
+      k = m.time < 25 ? k * k : k * k * (3 - 2 * k);
+      x += (m.dx ?? 0) * k; y += (m.dy ?? 0) * k;
+    }
+    return [x, y, x + this.w, y + this.h];
+  }
+  get warning() {
+    return this.moves.find(m => !m.quiet && this.age >= m.at - CFG.walls.warn && this.age < m.at);
+  }
+  get settled() { return this.moves.every(m => this.age > m.at + m.time); }
+  // announce a move now; it happens when the warning runs out
+  moveTo(x, y, time) {
+    const [cx, cy] = this.rect;
+    if (Math.abs(x - cx) + Math.abs(y - cy) > 1) this.moves.push({ at: this.age + CFG.walls.warn, dx: x - cx, dy: y - cy, time });
+  }
+  update(game) {
+    this.age++;
+    this.rect = this.at(this.age);
+    const [x0, y0, x1, y1] = this.rect;
+    for (const m of this.moves) {
+      if (m.quiet) continue;
+      if (this.age === m.at - CFG.walls.warn + 1) game.sfx('grind');
+      if (this.age === m.at + m.time && m.time < 25) {
+        game.sfx('slam'); game.shake(CFG.fx.shakeSlam);
+        const ex = m.dx > 0 ? x1 : x0;
+        for (let i = 0; i < 14; i++) game.particles.add(ex, y0 + Math.random() * this.h, -Math.sign(m.dx) * Math.random() * 2, (Math.random() - 0.5) * 4, 30, 'bone', 2);
+      }
+    }
+    if (this.warning && this.age % 3 === 0)
+      game.particles.add(Math.max(0, x0) + Math.random() * (Math.min(W, x1) - Math.max(0, x0)), y1, 0, 1 + Math.random(), 24, 'bone');
+    if (this.age > this.ttl || (this.vy > 0 && y0 > H + 12)) this.alive = false;
+  }
+  touches(x, y, pad) { return rectTouch(this.rect, x, y, pad); }
+}
+
+export const rectTouch = (r, x, y, pad) => x > r[0] - pad && x < r[2] + pad && y > r[1] - pad && y < r[3] + pad;
+
 export function segsTouch(segs, x, y, pad) {
   for (const s of segs) {
     const dx = s[2] - s[0], dy = s[3] - s[1];

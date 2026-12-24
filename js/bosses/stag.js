@@ -1,6 +1,7 @@
-import { CFG, FIRE, ICE } from './config.js';
-import { TYPES, BOTH, ring, fan, aim } from './enemies.js';
-import { Branch } from './obstacles.js';
+import { CFG, FIRE, ICE } from '../config.js';
+import { TYPES, BOTH, ring, fan, aim } from '../enemies.js';
+import { Branch } from '../obstacles.js';
+import { currentAttack, stepAttack, stepPhase, beginDeath, stepDeath } from './core.js';
 
 /* ---------- HOLLOWHORN, the rotting stag ---------- */
 
@@ -122,46 +123,21 @@ TYPES.stag = {
     if (e.t === 60) { game.sfx('roar'); game.shake(CFG.fx.shakeRoar); }
     if (e.t === S.enterTime) e.immune = false;
 
-    const next = e.locked ?? PHASES[e.phase][e.step % PHASES[e.phase].length];
-    const atk = ATTACKS[next];
-    e.atkName = next;
+    const next = currentAttack(e, PHASES);
     const still = next === 'lunge' || next === 'weave' || intro < 1;
     if (!still || e.atkT < 0 && next !== 'lunge') e.swayT++;
     e.sway = Math.sin(e.swayT * S.swayRate);
     e.x = CFG.view.w / 2 + e.sway * S.sway * intro;
 
-    const t = e.atkT++;
-    e.tell = t < 0 && t >= -S.tell ? { el: atk.tell, k: (t + S.tell) / S.tell } : null;
-    if (t === -S.tell) game.sfx('omen');
-    if (t >= 0 && atk.run(e, game, t)) {
-      e.oy = 0; e.step++; e.cycle++;
-      e.atkT = -S.tell - S.rest;
-    }
+    stepAttack(e, game, S, PHASES, ATTACKS);
     e.y = S.restY + e.oy + Math.sin(e.t * 0.03) * 3 - (1 - intro) ** 2 * 260;
     e.jaw = e.tell ? e.tell.k * 7 : Math.max(0, e.jaw - 0.4);
     e.limbs = intro < 1 ? null : [...antler(e, -1), ...antler(e, 1)];
     aflame(e, game);
 
-    const p = e.phase + 1;
-    if (!e.locked && p < S.phases.length && e.hp <= e.maxHp * S.phases[p]) {
-      e.phase = p; e.step = 0; e.oy = 0;
-      e.atkT = -S.stagger - S.tell;
-      game.dissolveShots();
-      game.shake(CFG.fx.shakeRoar);
-      game.sfx('roar');
-      game.particles.burst(e.x, e.y, 60, 6, 44, 'bone', 2);
-    }
+    stepPhase(e, game, S);
   },
-  die(e, game) {
-    e.dying = true; e.dyT = 0; e.immune = true; e.harmless = true; e.limbs = null; e.tell = null; e.hp = 0;
-    game.dissolveShots();
-    game.obstacles.length = 0;
-    game.score += e.score * game.multiplier;
-    game.hitStop = 14;
-    game.shake(CFG.fx.shakeHit);
-    game.music = null;
-    game.sfx('roar'); game.sfx('kill');
-  },
+  die: beginDeath,
 };
 
 // the antlers never stop burning and smoking
@@ -174,17 +150,9 @@ function aflame(e, game) {
 }
 
 function dying(e, game) {
-  const t = ++e.dyT;
-  e.y += 0.12; e.x += Math.sin(t * 1.3) * 0.8; e.jaw = 7;
-  if (t % 11 === 0 && t < S.deathTime - 30) {
+  e.y += 0.12; e.jaw = 7;
+  stepDeath(e, game, S, t => {
     const side = t % 22 ? 1 : -1, [x, y] = tip(e, side, t);
     game.particles.burst(x, y, 16, 4, 34, side < 0 ? 'ember' : 'frost', 2);
-    game.particles.burst(e.x + (Math.random() - 0.5) * 60, e.y + Math.random() * 50, 14, 3, 40, 'ash', 2);
-    game.shake(3); game.sfx('killMid');
-  }
-  if (t >= S.deathTime) {
-    e.alive = false; game.boss = null;
-    for (const tint of ['bone', 'ash', 'violet']) game.particles.burst(e.x, e.y, 90, 7, 70, tint, 2);
-    game.shake(9); game.sfx('kill');
-  }
+  });
 }

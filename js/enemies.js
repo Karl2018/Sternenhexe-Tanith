@@ -120,6 +120,85 @@ TYPES.wraith = {
   },
 };
 
+/* ---------- The Sunken Bastion ---------- */
+
+// Empty plate armour with a greatsword. Stalks sideways to stay above Tanith;
+// the blade takes on an element, then cleaves. Alternates every swing.
+const M = CFG.enemies.armour;
+TYPES.armour = {
+  init(e) { e.restY = e.y; e.y = -50; e.el ??= FIRE; e.delay ??= 0; e.stay ??= M.stay; e.swing = 0; },
+  update(e, game) {
+    const t = e.t, inT = Math.min(1, t / M.enterTime), out = Math.max(0, t - M.enterTime - e.stay);
+    e.y = e.restY - (1 - inT) ** 2 * (e.restY + 50) + Math.sin(t * 0.05) * 3 * inT - out * out * 0.03;
+    if (e.swing > 0) e.swing--;
+    e.tell = null;
+    if (out > 0) { if (e.y < -50) e.alive = false; return; }
+    const c = t - M.enterTime - e.delay;
+    if (c < 0) return;
+    const k = c % M.every;
+    if (k === 0 && c > 0) e.el = e.el === FIRE ? ICE : FIRE;
+    if (k < M.tell) {
+      e.tell = { el: e.el, k: k / M.tell };
+      e.x += Math.max(-M.stalk, Math.min(M.stalk, game.player.x - e.x));
+      e.x = Math.max(40, Math.min(CFG.view.w - 40, e.x));
+      return;
+    }
+    const C = M.cleave, w = (k - M.tell) / C.gap;
+    if (w === Math.floor(w) && w < C.waves) {
+      if (w === 0) { e.swing = 24; game.sfx('clank'); e.aim = aim(game, e.x, e.y); }
+      if (farEnough(game, e.x, e.y)) fan(game, e.x, e.y + 14, e.aim, C.count - w, C.arc, C.speed, e.el);
+    }
+  },
+};
+
+// Sits on a ledge as dead stone, cracks open, then dives where Tanith was.
+const G = CFG.enemies.gargoyle;
+TYPES.gargoyle = {
+  init(e) { e.wake ??= G.wake; e.awake = false; },
+  update(e, game) {
+    const k = e.t - e.wake;
+    e.tell = null;
+    if (k < G.tell) {
+      e.y += CFG.scroll;
+      if (k === 0) game.sfx('stone');
+      if (k >= 0) e.tell = { el: e.el, k: k / G.tell };
+      return;
+    }
+    if (!e.awake) {
+      e.awake = true;
+      const a = aim(game, e.x, e.y);
+      e.dx = Math.cos(a) * G.swoop; e.dy = Math.sin(a) * G.swoop;
+      if (farEnough(game, e.x, e.y)) fan(game, e.x, e.y, a, G.fan.count, G.fan.arc, G.fan.speed, e.el);
+      game.sfx('caw');
+    }
+    e.x += e.dx; e.y += e.dy;
+    if (e.x < -30 || e.x > CFG.view.w + 30 || e.y > CFG.view.h + 30 || e.y < -40) e.alive = false;
+  },
+};
+
+// Bolted to the underside of a wall and carried along by it.
+const Q = CFG.enemies.turret;
+TYPES.turret = {
+  init(e) { e.delay ??= 60; this.update(e, null); },
+  update(e, game) {
+    e.x = e.wall.rect[0] + e.ox; e.y = e.wall.rect[3] + 7;
+    if (!game) return;
+    e.tell = null;
+    if (!e.wall.alive) { e.alive = false; return; }
+    const c = e.t - e.delay;
+    if (c < 0 || e.y < 14) return;
+    const k = c % Q.every;
+    if (k < Q.tell) { if (e.y < Q.lowest) e.tell = { el: e.el, k: k / Q.tell }; e.armed = e.y < Q.lowest; return; }
+    if (!e.armed) return;
+    if (k === Q.tell) e.aim = aim(game, e.x, e.y);
+    const n = (k - Q.tell) / Q.gap;
+    if (n === Math.floor(n) && n < Q.burst && farEnough(game, e.x, e.y)) {
+      game.shots.fire(e.x, e.y + 6, e.aim, Q.speed * game.diff.speed, e.el);
+      game.sfx('enemyShot');
+    }
+  },
+};
+
 /* ---------- the practice effigy ---------- */
 
 const E = CFG.enemies.effigy;

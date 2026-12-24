@@ -46,6 +46,16 @@ export class Game {
     return true;
   }
 
+  // Carries lives, meter, chain and score into the next stage.
+  nextStage() {
+    if (!STAGES[this.stageIndex + 1]) return false;
+    const p = this.player;
+    p.x = CFG.player.startX; p.y = CFG.player.startY; p.invuln = 60;
+    this.hits = 0; this.absorbed = 0; this.bestChain = this.chain;
+    this.goTo(this.stageIndex + 1);
+    return true;
+  }
+
   goTo(stageIndex, section = 0) {
     this.clearField();
     this.stageIndex = stageIndex;
@@ -94,6 +104,7 @@ export class Game {
     this.bolts.update();
     this.homing.update(this);
     this.shots.update();
+    this.blockShots();
     this.hitEnemies();
     if (!this.over) this.hitPlayer();
     this.particles.update(this.player);
@@ -114,6 +125,7 @@ export class Game {
       const b = this.bolts.items[i];
       const e = this.enemyAt(b.x, b.y, W.radius);
       if (!e) {
+        if (this.stopped(b.x, b.y, 2)) { this.spark(b.x, b.y); this.bolts.kill(i); continue; }
         for (const o of this.obstacles)
           if (o.thin && o.alive && o.touches(b.x, b.y, W.radius)) {
             this.bolts.kill(i);
@@ -130,11 +142,34 @@ export class Game {
       const b = this.homing.items[i];
       if (b.wait > 0) continue;
       const e = this.enemyAt(b.x, b.y, 4);
+      if (!e && this.stopped(b.x, b.y, 0)) { this.spark(b.x, b.y); this.homing.kill(i); }
       if (!e) continue;
       this.homing.kill(i);
       this.particles.burst(b.x, b.y, 6, 2.5, 16, 'violet', 2);
       this.damage(e, A.boltDamage);
       this.sfx('burstHit');
+    }
+  }
+
+  // Is there masonry here?
+  stopped(x, y, pad) {
+    for (const o of this.obstacles) if (o.wall && o.alive && o.touches(x, y, pad)) return true;
+    return false;
+  }
+
+  spark(x, y) {
+    this.particles.add(x, y, (Math.random() - 0.5) * 3, 1 + Math.random() * 2, 10, 'violet');
+    this.sfx('stone');
+  }
+
+  // Walls stop enemy shots too.
+  blockShots() {
+    if (!this.obstacles.some(o => o.wall)) return;
+    for (let i = this.shots.count - 1; i >= 0; i--) {
+      const s = this.shots.items[i];
+      if (!this.stopped(s.x, s.y, 1)) continue;
+      this.particles.add(s.x, s.y, -s.vx * 0.4, -s.vy * 0.4, 14, 'ash', 2);
+      this.shots.kill(i);
     }
   }
 

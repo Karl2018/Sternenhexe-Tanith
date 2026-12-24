@@ -1,5 +1,6 @@
 import { CFG, VERSION, FIRE } from './config.js';
 import { text } from './font.js';
+import { STAGES } from './stages.js';
 
 const { w: W, h: H } = CFG.view;
 const BONE = '#cfc6b4', DIM = '#8d857c', RED = '#b8483c', VIOLET = '#a45cff';
@@ -59,9 +60,11 @@ function drawCard(g, stage, t) {
 export function drawResults(g, game) {
   dim(g, Math.min(0.72, game.clearT / 40));
   const t = game.clearT, r = game.result;
+  const after = STAGES[game.stageIndex + 1]?.();
+  const next = after ? `NEXT: STAGE ${after.numeral} - ${after.name}` : 'THE WEEPING SKY IS STILL TO COME';
   if (t < 30) return;
   text(g, game.stage.name, W / 2, 104, BONE, 0.5, 3);
-  text(g, 'THE STAG LIES STILL', W / 2, 134, RED, 0.5);
+  text(g, game.stage.clearText, W / 2, 134, RED, 0.5);
   const rows = [['SCORE', r.base], ['LIVES LEFT', r.lives], ['UNTOUCHED', r.clean], ['SHOTS ABSORBED', game.absorbed], ['BEST CHAIN', game.bestChain], ['TIMES HIT', game.hits]];
   rows.forEach(([a, b], i) => {
     if (t < 50 + i * 14) return;
@@ -69,7 +72,7 @@ export function drawResults(g, game) {
   });
   if (t < 150) return;
   text(g, `TOTAL ${game.score}`, W / 2, 300, '#e3c4ff', 0.5, 2);
-  text(g, 'THE SUNKEN BASTION WAITS (STEP 3)', W / 2, 336, DIM, 0.5);
+  text(g, next, W / 2, 336, DIM, 0.5);
   if (t % 60 < 40) text(g, 'PRESS Z', W / 2, 366, BONE, 0.5);
 }
 
@@ -97,7 +100,6 @@ export function drawTitle(g, t, game) {
   dim(g, 0.55);
   text(g, 'STERNENHEXE', W / 2, 78, BONE, 0.5, 3);
   text(g, 'TANITH', W / 2, 110, VIOLET, 0.5, 5);
-  text(g, 'I - THE GALLOWWOOD', W / 2, 162, DIM, 0.5);
   keys(g, 204);
   text(g, 'TAKE FIRE WITH FIRE, ICE WITH ICE.', W / 2, 320, BONE, 0.5);
   text(g, 'THE WRONG ELEMENT COSTS A LIFE.', W / 2, 334, BONE, 0.5);

@@ -5,6 +5,7 @@ import { Game } from '../js/game.js';
 import { CFG, FIRE, ICE } from '../js/config.js';
 import { EFFIGY_PATTERNS } from '../js/enemies.js';
 import { Bot } from './bot.mjs';
+import { Wall } from '../js/obstacles.js';
 
 const idle = { dx: 0, dy: 0, fire: false, focus: false, switch: false, burst: false };
 function empty() {
@@ -124,4 +125,33 @@ test('continuing restarts at the checkpoint with three lives, three times at mos
 
 test('every moving branch gives over 0.8 s of creaking first', () => {
   assert.ok(CFG.obstacles.warn >= 48);
+});
+
+test('walls stop shots from both sides, and hurt', () => {
+  const g = empty(), p = g.player;
+  g.obstacles.push(new Wall({ x: p.x - 40, y: p.y - 60, w: 80, h: 30, vy: 0 }));
+  g.shots.fire(p.x, p.y - 90, Math.PI / 2, 2, ICE);
+  g.bolts.fire(p.x, p.y - 16, 0, -11);
+  run(g, 60);
+  assert.equal(g.shots.count, 0);
+  assert.equal(g.bolts.count, 0);
+  assert.equal(p.lives, 3);
+  p.y -= 45; run(g, 1);
+  assert.equal(p.lives, 2);
+});
+
+test('a wall never moves without its full warning', () => {
+  const w = new Wall({ x: 0, y: 0, w: 50, h: 20, vy: 0 });
+  w.moveTo(100, 0, 40);
+  assert.equal(w.at(CFG.walls.warn)[0], 0);
+  assert.ok(w.at(CFG.walls.warn + 5)[0] > 0);
+  assert.ok(CFG.walls.warn >= 48);
+});
+
+test('the next stage keeps score, lives and meter', () => {
+  const g = new Game();
+  g.start(1);
+  g.score = 500; g.player.lives = 2; g.player.meter = 44; g.hits = 1;
+  assert.ok(g.nextStage());
+  assert.deepEqual([g.stageIndex, g.score, g.player.lives, g.player.meter, g.hits], [2, 500, 2, 44, 0]);
 });

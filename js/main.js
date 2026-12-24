@@ -46,7 +46,7 @@ function tick() {
       if (inp.start && game.useContinue()) return;
       if (inp.start || inp.pause) return toTitle();
     }
-    if (game.cleared && game.clearT > 150 && inp.start) return toTitle();
+    if (game.cleared && game.clearT > 150 && inp.start) { if (!game.nextStage()) toTitle(); return; }
     debug?.keys(inp.raw);
     debug?.tick();
     game.tick(inp);

@@ -1,6 +1,6 @@
 import { CFG, FIRE, ICE } from '../config.js';
 import { Px, sprite, makeCanvas, bayer, hash, lerpTable, stampSegs } from './pixel.js';
-import { antler } from '../bosses.js';
+import { antler } from '../bosses/stag.js';
 
 const { w: W, h: H } = CFG.view;
 const TAU = Math.PI * 2;
