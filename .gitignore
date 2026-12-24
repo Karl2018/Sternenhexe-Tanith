@@ -1,0 +1,22 @@
+# OS / editor junk
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*~
+.idea/
+.vscode/
+*.code-workspace
+
+# Local settings and secrets
+.env
+.env.*
+*.pem
+*.key
+.claude/settings.local.json
+CLAUDE.local.md
+
+# Tooling output
+node_modules/
+*.log
+tests/output/

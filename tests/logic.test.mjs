@@ -1,0 +1,108 @@
+// Run with: node --test "tests/*.test.mjs"
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Game } from '../js/game.js';
+import { CFG, FIRE, ICE } from '../js/config.js';
+import { EFFIGY_PATTERNS } from '../js/enemies.js';
+import { Bot } from './bot.mjs';
+
+const idle = { dx: 0, dy: 0, fire: false, focus: false, switch: false, burst: false };
+function empty() {
+  const g = new Game();
+  g.stage = { sections: [], update() {} };
+  g.enemies.length = 0;
+  g.player.invuln = 0;
+  return g;
+}
+const shootAt = (g, el) => g.shots.fire(g.player.x, g.player.y - 40, Math.PI / 2, 2, el);
+const run = (g, n, inp = idle) => { for (let i = 0; i < n; i++) g.tick(inp); };
+
+test('matching shot is absorbed and fills the meter', () => {
+  const g = empty();
+  shootAt(g, FIRE); run(g, 40);
+  assert.equal(g.player.lives, 3);
+  assert.equal(g.player.meter, CFG.arcane.perAbsorb);
+  assert.equal(g.chain, 1);
+});
+
+test('opposite shot costs one life, resets the chain, grants 2 s of safety', () => {
+  const g = empty();
+  g.chain = 25;
+  shootAt(g, ICE); run(g, 25);
+  assert.equal(g.player.lives, 2);
+  assert.equal(g.chain, 0);
+  assert.equal(CFG.player.invuln, 120);
+  shootAt(g, ICE); run(g, 60);
+  assert.equal(g.player.lives, 2);
+});
+
+test('switching is instant and flips which shots are safe', () => {
+  const g = empty();
+  shootAt(g, ICE);
+  g.tick({ ...idle, switch: true });
+  assert.equal(g.player.shield, ICE);
+  run(g, 40);
+  assert.equal(g.player.lives, 3);
+});
+
+test('a switch pressed during hit-stop is kept', () => {
+  const g = empty();
+  g.hitStop = 5;
+  g.tick({ ...idle, switch: true });
+  run(g, 6);
+  assert.equal(g.player.shield, ICE);
+});
+
+test('burst needs 20% and releases more bolts with more meter', () => {
+  const counts = [19, 20, 60, 100].map(m => {
+    const g = empty();
+    g.player.meter = m;
+    g.tick({ ...idle, burst: true });
+    return g.homing.count;
+  });
+  assert.equal(counts[0], 0);
+  assert.ok(counts[1] > 0 && counts[1] < counts[2] && counts[2] < counts[3], String(counts));
+});
+
+test('homing bolts all find a target anywhere on screen', () => {
+  for (const [x, y] of [[40, 60], [320, 60], [180, 120], [30, 300], [180, 440]]) {
+    const g = new Game();
+    run(g, 110);
+    const e = g.enemies[0];
+    g.player.invuln = 9999; g.player.x = x; g.player.y = y; g.player.meter = 100;
+    const hp = e.hp;
+    g.tick({ ...idle, burst: true });
+    run(g, 200);
+    assert.equal(hp - e.hp, CFG.arcane.boltsAtFull * CFG.arcane.boltDamage, `from ${x},${y}`);
+  }
+});
+
+test('multiplier climbs with the chain and is capped', () => {
+  const g = empty();
+  assert.equal(g.multiplier, 1);
+  g.chain = CFG.score.chainStep; assert.equal(g.multiplier, 2);
+  g.chain = 99999; assert.equal(g.multiplier, CFG.score.maxMultiplier);
+});
+
+test('losing the last life ends the run', () => {
+  const g = empty();
+  for (let i = 0; i < 3; i++) { g.player.invuln = 0; shootAt(g, ICE); run(g, 40); }
+  assert.equal(g.player.lives, 0);
+  assert.ok(g.over);
+});
+
+for (const difficulty of Object.keys(CFG.difficulty))
+  for (const [i, p] of EFFIGY_PATTERNS.entries())
+    test(`survivable without Burst: ${p.name} on ${difficulty}`, () => {
+      const g = new Game({ difficulty });
+      g.goTo(0, i);
+      const bot = new Bot();
+      // two passes, so the second starts from a different enemy position
+      for (let pass = 0; pass < 2; pass++) {
+        g.goTo(0, i);
+        for (let t = 0; t < 30 + 70 + 48 + p.duration + 60; t++) g.tick(bot.think(g));
+      }
+      assert.equal(g.hits, 0);
+      assert.ok(g.bestChain > 0);
+      assert.ok(bot.shortest >= CFG.fairness.minSwitchWarning);
+    });
