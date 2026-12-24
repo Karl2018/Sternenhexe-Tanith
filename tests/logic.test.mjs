@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Game } from '../js/game.js';
 import { CFG, FIRE, ICE } from '../js/config.js';
-import { EFFIGY_PATTERNS } from '../js/enemies.js';
+import { EFFIGY_PATTERNS, spawnEnemy, BOTH } from '../js/enemies.js';
 import { Bot } from './bot.mjs';
 import { Wall, Lightning, Spear } from '../js/obstacles.js';
 
@@ -247,4 +247,20 @@ test('her bolts take the element she wears; bolts in flight keep theirs', () => 
   g.tick({ dx: 0, dy: 0, fire: true });
   const els = g.bolts.items.slice(0, g.bolts.count).map(b => b.el);
   assert.ok(els.includes(FIRE) && els.includes(ICE));
+});
+
+test('bolts do double damage to the opposite element only', () => {
+  const loss = (el, bolt, now) => {
+    const g = empty(), e = spawnEnemy(g, 'husk', 180, 100, { el });
+    e.hp = e.maxHp = 50; e.x = 180; e.y = 100; e.now = now;
+    g.bolts.fire(180, 100, 0, 0, bolt);
+    g.hitEnemies();
+    return 50 - e.hp;
+  };
+  assert.equal(loss(FIRE, ICE), 2);
+  assert.equal(loss(ICE, FIRE), 2);
+  assert.equal(loss(FIRE, FIRE), 1);
+  assert.equal(loss(FIRE, FIRE, ICE), 2);     // what it holds now counts
+  assert.equal(loss(BOTH, ICE), 1);
+  assert.equal(loss(null, FIRE), 1);
 });

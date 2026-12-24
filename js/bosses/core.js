@@ -16,7 +16,9 @@ export function stepAttack(e, game, S, phases, attacks) {
   const el = typeof atk.tell === 'function' ? atk.tell(e) : atk.tell;
   e.tell = t < 0 && t >= -S.tell ? { el, k: (t + S.tell) / S.tell } : null;
   if (t === -S.tell) { game.sfx('omen'); atk.begin?.(e, game); }
-  if (t >= 0 && atk.run(e, game, t)) {
+  const done = t >= 0 && atk.run(e, game, t);
+  if (e.tell) e.el = e.tell.el;       // a boss is whatever it last gathered (BOTH: no weakness)
+  if (done) {
     atk.end?.(e, game);
     e.oy = 0; e.step++; e.cycle++;
     e.atkT = -S.tell - S.rest;

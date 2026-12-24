@@ -1,7 +1,7 @@
 // Every balance value lives here. Speeds are pixels per tick, times are ticks
 // (60 ticks = 1 second) unless a name says otherwise.
 
-export const VERSION = '1.1.0';
+export const VERSION = '1.2.0';
 
 export const FIRE = 0;
 export const ICE = 1;
@@ -40,6 +40,7 @@ export const CFG = {
     interval: 4,
     speed: 11,
     damage: 1,
+    opposite: 2,          // times damage against the other element
     radius: 4,
     // x offset from Tanith, sideways drift per tick
     spread: [[-5, 0], [5, 0], [-10, -0.9], [10, 0.9]],
@@ -122,41 +123,41 @@ export const CFG = {
 
     crow: { hp: 3, radius: 7, score: 100, shotSpeed: 2.1, sideSpeed: 2.5, diveSpeed: 2.2 },
     husk: {
-      hp: 72, radius: 12, score: 500,
+      hp: 84, radius: 12, score: 500,
       dropTime: 60, stay: 400, tell: 42, every: 104,
       fan: { count: 5, arc: 1.0, speed: 1.9 },
       ring: { count: 14, speed: 1.7 },
     },
     wraith: {
-      hp: 150, radius: 14, score: 1200,
+      hp: 210, radius: 14, score: 1200,
       enterTime: 70, stay: 760, tell: 54,
       volleys: 4, every: 22, rest: 34,
       fan: { count: 3, arc: 0.6, speed: 2.2 },
     },
 
     armour: {
-      hp: 135, radius: 15, score: 1000,
+      hp: 190, radius: 15, score: 1000,
       enterTime: 70, stay: 620, stalk: 0.55, tell: 50, every: 118,
       cleave: { count: 8, arc: 1.4, speed: 2.0, waves: 2, gap: 16 },
     },
     gargoyle: { hp: 16, radius: 10, score: 400, wake: 96, tell: 42, swoop: 3.1, fan: { count: 5, arc: 0.9, speed: 2.3 } },
-    turret: { hp: 40, radius: 9, score: 400, tell: 42, burst: 5, gap: 9, every: 116, speed: 2.4, lowest: 270 },
+    turret: { hp: 48, radius: 9, score: 400, tell: 42, burst: 5, gap: 9, every: 116, speed: 2.4, lowest: 270 },
 
     harpy: {
-      hp: 85, radius: 13, score: 700,
+      hp: 100, radius: 13, score: 700,
       enterTime: 56, hover: 330, tell: 42, every: 92, dive: 3.0, diveWarn: 40,
       fan: { count: 5, arc: 1.0, speed: 2.2 },
     },
     wisp: { hp: 9, radius: 9, score: 250, speed: 1.35, tell: 34, every: 118, ring: { count: 6, speed: 1.6 } },
     wyvern: {
-      hp: 190, radius: 19, score: 2500, speed: 0.75,
+      hp: 250, radius: 19, score: 2500, speed: 0.75,
       tell: 50, breath: 66, rest: 26, every: 8,
       fan: { count: 3, arc: 0.7, speed: 2.1 },
     },
 
     // The final boss: a knight on a dragon, then the knight alone.
     oath: {
-      hp: 3700, radius: 27, score: 100000,
+      hp: 4000, radius: 27, score: 100000,
       headY: 150, enterTime: 210, sway: 44, swayRate: 0.012,
       phases: [1, 0.68, 0.36],
       tell: 58, rest: 36, stagger: 100, deathTime: 330,
@@ -176,7 +177,7 @@ export const CFG = {
     },
 
     matriarch: {
-      hp: 2800, radius: 25, score: 50000,
+      hp: 3300, radius: 25, score: 50000,
       restY: 104, enterTime: 160, sway: 46, swayRate: 0.013,
       phases: [1, 0.68, 0.34],
       tell: 54, rest: 42, stagger: 100, deathTime: 220,
@@ -191,7 +192,7 @@ export const CFG = {
     },
 
     sentinel: {
-      hp: 2900, radius: 27, score: 40000,
+      hp: 3600, radius: 27, score: 40000,
       restY: 104, enterTime: 170, sway: 30, swayRate: 0.01,
       phases: [1, 0.68, 0.34],
       tell: 54, rest: 44, stagger: 100, deathTime: 220,
@@ -206,7 +207,7 @@ export const CFG = {
     },
 
     stag: {
-      hp: 2700, radius: 26, score: 30000,
+      hp: 3500, radius: 26, score: 30000,
       restY: 118, enterTime: 150, sway: 38, swayRate: 0.012,
       phases: [1, 0.68, 0.34],   // health fraction where each phase begins
       tell: 54, rest: 40, stagger: 90, deathTime: 200,

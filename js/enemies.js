@@ -5,6 +5,13 @@ import { CFG, FIRE, ICE } from './config.js';
 // and k runs 0..1. The renderer draws the matching shape on its body.
 export const BOTH = 2;
 
+// The element an enemy is weak to, or null. Something holding both elements,
+// or neither, has no weakness.
+export function weakness(e) {
+  const el = e.now ?? e.el;
+  return el === FIRE ? ICE : el === ICE ? FIRE : null;
+}
+
 export const TYPES = {};
 
 export function spawnEnemy(game, type, x, y, extra) {

@@ -1,6 +1,7 @@
 import { CFG, VERSION, FIRE } from './config.js';
 import { text } from './font.js';
 import { STAGES } from './stages.js';
+import { weakness } from './enemies.js';
 
 const { w: W, h: H } = CFG.view;
 const BONE = '#cfc6b4', DIM = '#8d857c', RED = '#b8483c', VIOLET = '#a45cff';
@@ -26,6 +27,8 @@ export function drawHud(g, game) {
     g.fillStyle = BONE;
     for (const f of CFG.enemies[e.type].phases.slice(1)) for (const y of last ? [0, 12] : [0]) g.fillRect(x + Math.round(w * f), y, 1, last ? 3 : 6);
     if (last) text(g, `${e.name}, ${e.title}`, W / 2, 4, '#efe4c8', 0.5);
+    const weak = e.dying || e.falling ? null : weakness(e);
+    if (weak !== null) text(g, weak === FIRE ? 'WEAK TO FIRE' : 'WEAK TO ICE', 66, 8 + top, weak === FIRE ? FIRE_C : ICE_C);
     if (e.t < 170) {
       text(g, e.name, W / 2, 236, BONE, 0.5, 4);
       text(g, e.title, W / 2, 272, RED, 0.5, 2);
@@ -129,8 +132,8 @@ export const drawEase = (g, id) => note(g, EASE[id], 330, BONE);
 export function drawHelp(g) {
   heading(g, 'HOW TO PLAY', 56);
   how.rows.forEach(([a, b], i) => { text(g, a, W / 2 - 8, 104 + i * 17, DIM, 1); text(g, b, W / 2 + 8, 104 + i * 17, BONE); });
-  const y = 226;
-  [['SHE ALWAYS WEARS FIRE OR ICE, AND SHOOTS IT.', BONE], ['HER SHIELD DRINKS SHOTS OF THE SAME ELEMENT.', BONE], ['THE OTHER ELEMENT COSTS A LIFE.', RED], null,
+  const y = 218;
+  [['SHE ALWAYS WEARS FIRE OR ICE, AND SHOOTS IT.', BONE], ['HER SHIELD DRINKS SHOTS OF THE SAME ELEMENT.', BONE], ['THE OTHER ELEMENT COSTS A LIFE.', RED], ['HER BOLTS HURT THE OTHER ELEMENT TWICE AS MUCH.', BONE], null,
     ['VIOLET ARCANE BOLTS HIT FAR HARDER, BUT ARE FEW.', '#b88aff'], ['EVERY SHOT YOU DRINK EARNS MORE OF THEM.', DIM], ['CHAINS RAISE YOUR SCORE UNTIL YOU ARE HIT.', DIM], null,
     ['WOOD, STONE, LIGHTNING AND STEEL', DIM], ['CARE NOTHING FOR SHIELDS.', DIM]].forEach((r, i) => { if (r) note(g, r[0], y + i * 15, r[1]); });
 }

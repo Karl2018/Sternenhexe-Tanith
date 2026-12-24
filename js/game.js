@@ -2,7 +2,7 @@ import { CFG } from './config.js';
 import { EnemyShots, Bolts, HomingBolts } from './bullets.js';
 import { Particles } from './particles.js';
 import { Player } from './player.js';
-import { updateEnemy, TYPES } from './enemies.js';
+import { updateEnemy, TYPES, weakness } from './enemies.js';
 import { segsTouch } from './obstacles.js';
 import { STAGES } from './stages.js';
 
@@ -140,8 +140,10 @@ export class Game {
       }
       this.bolts.kill(i);
       this.particles.add(b.x, b.y, (Math.random() - 0.5) * 3, 1 + Math.random(), 9, b.el ? 'ice' : 'fire');
+      const strong = !e.immune && weakness(e) === b.el;
+      if (strong) for (const s of [-1, 1]) this.particles.add(b.x, b.y - 2, s * (1.5 + Math.random() * 2), -0.5 - Math.random() * 2, 14, b.el ? 'ice' : 'fire', 2);
       if (e === this.boss && !e.immune) this.particles.add(b.x, b.y - 4, (Math.random() - 0.5) * 5, 0.5 + Math.random() * 2, 12, 'bone', 2);
-      this.damage(e, W.damage);
+      this.damage(e, strong ? W.damage * W.opposite : W.damage, strong);
     }
     for (let i = this.homing.count - 1; i >= 0; i--) {
       const b = this.homing.items[i];
@@ -204,16 +206,16 @@ export class Game {
     return null;
   }
 
-  damage(e, n) {
+  damage(e, n, strong = false) {
     if (e.immune) return;
     e.hp -= n;
     e.flash = this.calm ? 0 : 3;
     this.score += CFG.score.boltHit * n * this.multiplier;
-    if (e.hp > 0) { this.sfx('enemyHit'); return; }
+    if (e.hp > 0) { this.sfx(strong ? 'strongHit' : 'enemyHit'); return; }
     if (TYPES[e.type].die) { TYPES[e.type].die(e, this); return; }   // bosses
     e.alive = false;
     this.score += e.score * this.multiplier;
-    const big = e.maxHp > 200, n1 = big ? 50 : 8 + e.r;
+    const big = e.maxHp > 300, n1 = big ? 50 : 8 + e.r;
     this.particles.burst(e.x, e.y, n1, big ? 5 : 3.2, 40, 'ash', 2);
     this.particles.burst(e.x, e.y, n1 >> 1, 3, 30, 'bone', big ? 2 : 1);
     if (big) this.shake(CFG.fx.shakeKill);
