@@ -19,6 +19,7 @@ const EACH = 270, ROLL = 260 + LINES.length * EACH;       // tick at which the c
 
 const CREDITS = [
   ['STERNENHEXE', 3, BONE], ['TANITH', 5, VIOLET], null, null,
+  ['A GAME BY', 1, DIM], ['KARL2018', 2, BONE], null, null,
   ['THOSE WHO STOOD IN HER WAY', 1, RED], null,
   ['HOLLOWHORN', 2, BONE], ['THE GALLOW STAG', 1, DIM], null,
   ['GRAUWACHT', 2, BONE], ['THE DROWNED SENTINEL', 1, DIM], null,
