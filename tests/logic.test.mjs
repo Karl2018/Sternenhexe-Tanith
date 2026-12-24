@@ -5,7 +5,7 @@ import { Game } from '../js/game.js';
 import { CFG, FIRE, ICE } from '../js/config.js';
 import { EFFIGY_PATTERNS } from '../js/enemies.js';
 import { Bot } from './bot.mjs';
-import { Wall, Lightning } from '../js/obstacles.js';
+import { Wall, Lightning, Spear } from '../js/obstacles.js';
 
 const idle = { dx: 0, dy: 0, fire: false, focus: false, switch: false, burst: false };
 function empty() {
@@ -174,4 +174,24 @@ test('rain leans well before the wind pushes, and focus speed can beat it', () =
   run(g, 60);
   assert.ok(g.player.x > x);
   assert.ok(CFG.wind.push < CFG.player.focusSpeed);
+});
+
+test('a spear shows its line for 0.8 s before it flies, and ignores the shield', () => {
+  const g = empty(), p = g.player;
+  g.obstacles.push(new Spear({ x: p.x, y: 40, a: Math.PI / 2 }));
+  run(g, 48);
+  assert.equal(p.lives, 3);
+  run(g, 60);
+  assert.equal(p.lives, 2);
+});
+
+test('the last fight ends on foot, then the game has no further stage', () => {
+  const g = new Game(); g.invincible = true;
+  g.start(4, 3);
+  for (let i = 0; i < 1500 && !(g.boss?.onFoot && !g.boss.falling); i++) g.tick({ dx: 0, dy: 0 });
+  assert.equal(g.boss.phase, 2);
+  g.damage(g.boss, 1e6);
+  for (let i = 0; i < 600 && !g.cleared; i++) g.tick({ dx: 0, dy: 0 });
+  assert.ok(g.cleared);
+  assert.ok(!g.nextStage());
 });

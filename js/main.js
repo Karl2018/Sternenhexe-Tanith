@@ -5,6 +5,8 @@ import { Audio } from './audio.js';
 import { Renderer } from './render.js';
 import { Debug } from './debug.js';
 import * as ui from './ui.js';
+import { Ending } from './ending.js';
+import { STAGES } from './stages.js';
 
 const STEP = 1000 / CFG.tickRate;
 const input = new Input();
@@ -14,7 +16,8 @@ const game = new Game({ sfx: name => audio.play(name) });
 const debug = new URLSearchParams(location.search).get('debug') === '1' ? new Debug(game) : null;
 if (debug) window.tanith = { game, debug };
 
-let mode = 'title';     // title | play | paused
+let mode = 'title';     // title | play | paused | ending
+let ending = null;
 let ticks = 0;
 
 for (const ev of ['keydown', 'pointerdown']) window.addEventListener(ev, () => audio.unlock());
@@ -27,6 +30,11 @@ function toTitle() {
   game.start(1);
 }
 toTitle();
+function toEnding() {
+  mode = 'ending';
+  ending = new Ending(renderer);
+  ending.score = game.score;
+}
 
 function tick() {
   ticks++;
@@ -37,6 +45,8 @@ function tick() {
     if (inp.right) game.setDifficulty(ids[Math.min(ids.length - 1, i + 1)]);
     game.scroll += CFG.scroll; game.t++;
     if (inp.start) { game.start(1); mode = 'play'; }
+  } else if (mode === 'ending') {
+    if (ending.tick(inp.start || inp.pause)) toTitle();
   } else if (mode === 'paused') {
     if (inp.pause) mode = 'play';
   } else if (inp.pause && !game.over && !game.cleared) {
@@ -46,7 +56,10 @@ function tick() {
       if (inp.start && game.useContinue()) return;
       if (inp.start || inp.pause) return toTitle();
     }
-    if (game.cleared && game.clearT > 150 && inp.start) { if (!game.nextStage()) toTitle(); return; }
+    if (game.cleared && game.clearT > 150 && inp.start) { if (!game.nextStage()) toEnding(); return; }
+    // paint the next stage's scenery while the results are up, not as it opens
+    if (game.cleared && game.clearT === 140) renderer.theme((STAGES[game.stageIndex + 1] ?? STAGES[game.stageIndex])().theme);
+    if (debug && [...inp.raw].includes('KeyE')) return toEnding();
     debug?.keys(inp.raw);
     debug?.tick();
     game.tick(inp);
@@ -54,6 +67,7 @@ function tick() {
 }
 
 function draw() {
+  if (mode === 'ending') return ending.draw();
   const playing = mode !== 'title';
   renderer.draw(game, {
     hud: playing ? g => ui.drawHud(g, game) : null,
@@ -82,7 +96,7 @@ function frame(now) {
   while (acc >= STEP - 0.001) { acc -= STEP; tick(); ran = true; }
   if (!ran) return;
   draw();
-  audio.music(mode === 'title' || game.over || game.cleared ? null : game.music, mode === 'paused');
+  audio.music(mode === 'ending' ? 'ending' : mode === 'title' || game.over || game.cleared ? null : game.music, mode === 'paused');
   debug?.frame(now, performance.now() - t0);
 }
 requestAnimationFrame(frame);

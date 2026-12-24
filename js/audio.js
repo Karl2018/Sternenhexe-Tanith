@@ -187,7 +187,7 @@ const VOICES = {
   tick(a, t, n, v) { a.hush(t, 0.05, v, 'highpass', 6500); },
 };
 
-const GAP = { shoot: 0.06, absorb: 0.045, enemyHit: 0.05, enemyShot: 0.07, burstHit: 0.04, killSmall: 0.05, chip: 0.05, stone: 0.07, grind: 0.12, static: 0.1, thunder: 0.12, omen: 0.1 };
+const GAP = { breath: 0.12, throw: 0.05, slash: 0.05, shoot: 0.06, absorb: 0.045, enemyHit: 0.05, enemyShot: 0.07, burstHit: 0.04, killSmall: 0.05, chip: 0.05, stone: 0.07, grind: 0.12, static: 0.1, thunder: 0.12, omen: 0.1 };
 const MINOR = [0, 2, 3, 5, 7, 8, 10];
 const SOUNDS = {
   shoot: a => a.tone('triangle', 620, 240, 0.06, 0.07),
@@ -211,6 +211,9 @@ const SOUNDS = {
   static: a => { for (let i = 0; i < 7; i++) a.noise('highpass', 5200, 3800, 0.035, 0.12, i * 0.11 + Math.random() * 0.04); },
   thunder: a => { a.noise('highpass', 2600, 500, 0.14, 0.6); a.noise('lowpass', 900, 50, 1.3, 0.9, 0.03); a.tone('sine', 90, 28, 0.8, 0.4, 0.03); },
   gust: a => { a.noise('bandpass', 280, 900, 1.3, 0.7); a.noise('bandpass', 900, 350, 2.2, 0.55, 1.1); },
+  breath: a => { a.noise('bandpass', 420, 260, 0.26, 0.3); a.tone('sawtooth', 62, 48, 0.24, 0.07); },
+  throw: a => { a.noise('bandpass', 1900, 500, 0.22, 0.4); a.tone('triangle', 300, 120, 0.16, 0.14); },
+  slash: a => { a.noise('highpass', 5200, 1500, 0.16, 0.32); a.tone('triangle', 1720, 980, 0.2, 0.06); },
   shriek: a => { a.tone('sawtooth', 1250, 520, 0.6, 0.13); a.tone('square', 1310, 480, 0.55, 0.05, 0.03); a.noise('bandpass', 2600, 1200, 0.5, 0.25); },
   stone: a => a.noise('bandpass', 3200, 1800, 0.03, 0.09),
   grind: a => { a.noise('lowpass', 260, 190, 1.0, 0.7); a.noise('bandpass', 620, 380, 0.9, 0.22); a.tone('sawtooth', 48, 42, 0.9, 0.12); },

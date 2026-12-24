@@ -135,8 +135,8 @@ export class Wall {
 // CFG.lightning.warn ticks, then the bolt burns there briefly. Ends may drift
 // with the clouds they join. `delay` keeps a link of a chain hidden until due.
 export class Lightning {
-  constructor({ x0, y0, x1, y1, vy = 0, delay = 0, warn = CFG.lightning.warn, strike = CFG.lightning.strike, r = CFG.lightning.radius, wake = false }) {
-    Object.assign(this, { x0, y0, x1, y1, vy, delay, warn, strike, r, wake });
+  constructor({ x0, y0, x1, y1, vy = 0, delay = 0, warn = CFG.lightning.warn, strike = CFG.lightning.strike, r = CFG.lightning.radius, wake = false, slash = null }) {
+    Object.assign(this, { x0, y0, x1, y1, vy, delay, warn, strike, r, wake: wake || slash !== null, slash });
     this.bolt = true; this.alive = true; this.age = 0;
     this.segs = this.world(0);
   }
@@ -148,13 +148,37 @@ export class Lightning {
     this.age++;
     this.segs = this.world(this.age);
     const t = this.age - this.delay;
-    if (t === 1) game.sfx('static');
+    if (t === 1 && this.slash === null) game.sfx('static');
+    if (t === this.warn && this.slash !== null) game.sfx('slash');
     if (t === this.warn) {
       if (!this.wake) { game.sfx('thunder'); game.shake(CFG.fx.shakeCrack); game.flash = 5; }
       const s = this.segs[0];
       game.particles.burst(Math.max(4, Math.min(W - 4, s[2])), Math.min(H - 6, s[3]), 10, 4, 20, 'bolt', 2);
     }
     if (t >= this.warn + this.strike) this.alive = false;
+  }
+  touches(x, y, pad) { return this.live(this.age) && segsTouch(this.segs, x, y, pad); }
+}
+
+// Thrown spear: an aiming line first, then steel. Shields do not stop it.
+export class Spear {
+  constructor({ x, y, a, delay = 0 }) {
+    Object.assign(this, { x, y, a, delay });
+    this.bolt = true; this.spear = true; this.alive = true; this.age = 0;
+    this.segs = this.world(0);
+  }
+  get shown() { return this.age >= this.delay; }
+  live(age) { return age - this.delay >= CFG.spear.warn; }
+  world(age) {
+    const S = CFG.spear, d = Math.max(0, age - this.delay - S.warn) * S.speed, c = Math.cos(this.a), s = Math.sin(this.a);
+    return [[this.x + c * d, this.y + s * d, this.x + c * (d + S.length), this.y + s * (d + S.length), S.radius, S.radius]];
+  }
+  update(game) {
+    this.age++;
+    this.segs = this.world(this.age);
+    if (this.age - this.delay === CFG.spear.warn) game.sfx('throw');
+    const [x, y] = this.segs[0];
+    if (x < -60 || x > W + 60 || y > H + 60 || y < -80) this.alive = false;
   }
   touches(x, y, pad) { return this.live(this.age) && segsTouch(this.segs, x, y, pad); }
 }

@@ -61,7 +61,7 @@ export class Game {
     this.stageIndex = stageIndex;
     this.checkpoint = 0;
     this.wind = null; this.push = 0; this.rain = 0; this.rainX = 0; this.flash = 0;
-    this.boss = null; this.music = null; this.cleared = false; this.clearT = 0; this.banner = null;
+    this.boss = null; this.music = null; this.cleared = false; this.clearT = 0; this.banner = null; this.caption = null;
     this.stage = STAGES[stageIndex]();
     this.stage.start(this, section);
   }
@@ -95,6 +95,7 @@ export class Game {
     }
 
     if (this.cleared) this.clearT++;
+    if (this.caption && ++this.caption.t > this.caption.dur) this.caption = null;
     if (this.banner && --this.banner.t <= 0) this.banner = null;
     this.blow();
     if (this.over) this.overT++;
@@ -170,6 +171,8 @@ export class Game {
     this.rainX += this.rain * 2;
     if (this.flash > 0) this.flash--;
   }
+
+  say(text, dur = 260) { this.caption = { text, dur, t: 0 }; }
 
   // Is there masonry here?
   stopped(x, y, pad) {

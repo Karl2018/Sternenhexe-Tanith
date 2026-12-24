@@ -1,7 +1,7 @@
 // Every balance value lives here. Speeds are pixels per tick, times are ticks
 // (60 ticks = 1 second) unless a name says otherwise.
 
-export const VERSION = '0.4.0';
+export const VERSION = '0.5.0';
 
 export const FIRE = 0;
 export const ICE = 1;
@@ -69,6 +69,8 @@ export const CFG = {
     strike: 16,
     radius: 5,
   },
+
+  spear: { warn: 54, speed: 8.5, length: 46, radius: 3 },   // 0.9 s aiming line
 
   wind: {
     announce: 75,         // the rain leans this long before the push arrives
@@ -141,6 +143,27 @@ export const CFG = {
       hp: 190, radius: 19, score: 2500, speed: 0.75,
       tell: 50, breath: 66, rest: 26, every: 8,
       fan: { count: 3, arc: 0.7, speed: 2.1 },
+    },
+
+    // The final boss: a knight on a dragon, then the knight alone.
+    oath: {
+      hp: 4300, radius: 27, score: 100000,
+      headY: 150, enterTime: 210, sway: 44, swayRate: 0.012,
+      phases: [1, 0.68, 0.36],
+      tell: 58, rest: 36, stagger: 100, deathTime: 330,
+      fallTime: 250,
+      onFoot: { radius: 17, y: 112, tell: 46, rest: 16 },   // phase 3 is quicker
+      attacks: {
+        breath:   { duration: 230, every: 5, count: 3, arc: 0.46, swing: 0.78, rate: 0.03, speed: 2.35, spearEvery: 105 },
+        spears:   { duration: 330, every: 82, spread: 0.3, count: 15, speed: 1.9 },
+        lanes:    { duration: 440, every: 7, rays: 11, arc: 2.5, hold: 104, gap: 46, drift: 0.2, speed: 2.1 },
+        scissors: { duration: 330, every: 6, swing: 0.85, rate: 0.024, speed: 2.2 },
+        sweep:    { duration: 400, pass: 175, warn: 72, cross: 34, radius: 36, fall: 1.5 },
+        cleave:   { duration: 330, every: 50, count: 13, arc: 2.1, speed: 2.5 },
+        cross:    { duration: 340, every: 58, count: 28, speed: 2.1 },
+        slashes:  { duration: 330, every: 34, warn: 54, strike: 10, radius: 7, reach: 330 },
+        storm:    { duration: 400, every: 6, arms: 6, turn: 0.0145, speed: 2.15 },
+      },
     },
 
     matriarch: {

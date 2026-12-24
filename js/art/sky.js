@@ -149,7 +149,7 @@ function vnoise(x, y, sx, sy, th, seed) {
 }
 const billow = (x, y, th, s) => vnoise(x, y, 90, 48, th, s) * 0.55 + vnoise(x, y, 40, 24, th, s + 1) * 0.3 + vnoise(x, y, 16, 12, th, s + 2) * 0.15;
 
-function clouds(th, pal, seed, cut) {
+export function clouds(th, pal, seed, cut) {
   const c = makeCanvas(W, th), g = c.getContext('2d');
   for (let y = 0; y < th; y++) for (let x = 0; x < W; x++) {
     const n = billow(x, y, th, seed), lit = (n - billow(x + 5, y - 7, th, seed)) * 5;
@@ -212,7 +212,7 @@ function saints() {
 /* ---------- lightning ---------- */
 
 const STORM = ['#fffdf0', '#f3ecb4', '#8d8656'];   // sickly pale yellow: never fire, never ice
-function drawLightning(g, o) {
+export function drawLightning(g, o) {
   if (!o.shown) return;
   const [x0, y0, x1, y1] = o.segs[0], t = o.age - o.delay, L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(3, Math.round(L / 15));
   const nx = -(y1 - y0) / L, ny = (x1 - x0) / L, live = t >= o.warn, pts = [];

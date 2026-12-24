@@ -62,7 +62,7 @@ export class Debug {
       `H HITBOXES ${on(this.hitboxes)}`,
       `T 400 SHOTS ${on(this.stress)}`,
       `G ${game.diff.label}   B FILL METER`,
-      'N CHOOSE STAGE',
+      'N CHOOSE STAGE   E ENDING',
       ...(this.menu ? STAGES.map((s, i) => `${i} ${s().name}`) : game.stage.sections.map((s, i) => `${i + 1} ${s}`)),
     ];
     lines.forEach((l, i) => text(g, l, 8, 50 + i * 10, '#7fae7a'));

@@ -3,6 +3,7 @@ import { spawnEnemy, EFFIGY_PATTERNS } from './enemies.js';
 import { gallowwood } from './stages/gallowwood.js';
 import { bastion } from './stages/bastion.js';
 import { sky } from './stages/sky.js';
+import { oath } from './stages/oath.js';
 
 // A stage is { name, sections, start(game, section), update(game) }.
 // `sections` are the jump points that debug mode can select.
@@ -19,7 +20,8 @@ class ScriptedStage {
     this.next = this.script.findIndex(e => e[0] >= this.clock);
     if (this.next < 0) this.next = this.script.length;
     this.cardT = section === 0 ? CFG.stage.card : 0;
-    this.bossT = -1; this.endT = 0;
+    this.bossT = -1; this.endT = 0; this.bossRef = null;
+    this.skipTo = this.marks[section].phase ?? 0;       // debug: begin at a boss phase
     game.checkpoint = this.marks.findLastIndex((m, i) => i <= section && (m.checkpoint || i === 0));
     game.music = this.music;
   }
@@ -41,6 +43,7 @@ class ScriptedStage {
     if (this.bossT === CFG.stage.bossDelay) {
       this.bossRef = spawnEnemy(game, this.boss, CFG.view.w / 2, -140);
       game.music = this.bossMusic;
+      if (this.skipTo) this.bossRef.hp = Math.floor(this.bossRef.maxHp * CFG.enemies[this.boss].phases[this.skipTo]);
     }
     if (this.bossRef && !this.bossRef.alive && ++this.endT === CFG.stage.resultDelay && !game.cleared) {
       game.cleared = true; game.clearT = 0;
@@ -71,4 +74,4 @@ export function practiceRange() {
 }
 
 // Index 0 is the debug practice range; 1 to 4 are the real stages.
-export const STAGES = [practiceRange, () => new ScriptedStage(gallowwood()), () => new ScriptedStage(bastion()), () => new ScriptedStage(sky())];
+export const STAGES = [practiceRange, () => new ScriptedStage(gallowwood()), () => new ScriptedStage(bastion()), () => new ScriptedStage(sky()), () => new ScriptedStage(oath())];

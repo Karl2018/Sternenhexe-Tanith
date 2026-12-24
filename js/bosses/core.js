@@ -26,7 +26,7 @@ export function stepAttack(e, game, S, phases, attacks) {
 // Returns true on the tick a new phase begins.
 export function stepPhase(e, game, S) {
   const p = e.phase + 1;
-  if (e.locked || p >= S.phases.length || e.hp > e.maxHp * S.phases[p]) return false;
+  if ((e.locked && !e.unlockPhases) || p >= S.phases.length || e.hp > e.maxHp * S.phases[p]) return false;
   e.phase = p; e.step = 0; e.oy = 0;
   e.atkT = -S.stagger - S.tell;
   game.dissolveShots();

@@ -103,7 +103,57 @@ const matriarch = {
   ],
 };
 
+// The finale shares one melody (A, F, E, D): bells in the quiet, choir in the
+// fight, and at last in a major key.
+const LAST = [[38, 57, 62, 65], [34, 58, 62, 65], [31, 58, 62, 67], [33, 57, 61, 64]];
+const quiet = {
+  bpm: 56, bars: 8, chords: LAST,
+  tracks: [
+    { voice: 'drone', chord: 'root', steps: [0], len: 16, vel: 0.3 },
+    { voice: 'breath', steps: [0, 8], vel: 0.07 },
+    { voice: 'bell', vel: 0.13, bars: [{ 0: 81, 8: 77 }, { 0: 76, 4: 74 }, { 0: 79, 8: 74 }, { 0: 73 }] },
+    { voice: 'pad', chord: 'upper', steps: [0], len: 16, vel: 0.05, from: 4 },
+  ],
+};
+const RIDE = [[38, 62, 65, 69], [38, 62, 65, 69], [34, 62, 65, 70], [33, 61, 64, 69], [31, 62, 67, 70], [38, 62, 65, 69], [39, 63, 67, 70], [33, 61, 64, 69]];
+const RIDE_TUNE = [{ 0: [81, 8], 8: [77, 8] }, { 0: [76, 4], 4: [74, 12] }, { 0: [77, 8], 8: [74, 8] }, { 0: [73, 12], 12: [76, 4] },
+  { 0: [79, 8], 8: [82, 8] }, { 0: [81, 12], 12: [77, 4] }, { 0: [79, 8], 8: [75, 8] }, { 0: [76, 8], 8: [73, 8] }];
+const oath = {
+  bpm: 132, bars: 16, chords: RIDE,
+  tracks: [
+    { voice: 'saw', chord: 'riff', steps: [0, 2, 3, 4, 6, 8, 10, 11, 12, 14], riff: [0, 0, 0, 7, 0, 12, 0, 0, 8, 7], len: 1.3, vel: 0.18 },
+    { voice: 'organ', chord: 'upper', steps: [0], len: 15, vel: 0.045 },
+    { voice: 'drum', steps: [0, 3, 8, 11], vel: 0.75 },
+    { voice: 'snare', steps: [4, 12, 15], vel: 0.28 },
+    { voice: 'bell', vel: 0.1, bars: [{ 0: 62 }, {}, { 0: 58 }, {}, { 0: 55 }, {}, { 0: 63 }, { 0: 57 }] },
+    { voice: 'choir', vel: 0.1, from: 4, bars: RIDE_TUNE },
+  ],
+};
+const oath3 = {
+  bpm: 164, bars: 16, chords: RIDE,
+  tracks: [
+    { voice: 'saw', chord: 'riff', steps: [0, 1, 2, 4, 5, 6, 8, 9, 10, 12, 13, 14], riff: [0, 0, 12, 0, 0, 13, 0, 0, 12, 0, 7, 8], len: 1, vel: 0.18 },
+    { voice: 'drum', steps: [0, 2, 6, 8, 10, 14], vel: 0.75 },
+    { voice: 'snare', steps: [4, 12], vel: 0.34 },
+    { voice: 'anvil', steps: [0, 8], vel: 0.1 },
+    { voice: 'tick', steps: [0, 2, 4, 6, 8, 10, 12, 14], vel: 0.05 },
+    { voice: 'choir', chord: 'upper', steps: [0], len: 15, vel: 0.06 },
+    { voice: 'viol', vel: 0.13, bars: RIDE_TUNE },
+  ],
+};
+const endingSong = {
+  bpm: 60, bars: 16,
+  chords: [[38, 57, 62, 66], [35, 59, 62, 66], [31, 59, 62, 67], [33, 57, 61, 64]],
+  tracks: [
+    { voice: 'drone', chord: 'root', steps: [0], len: 16, vel: 0.22 },
+    { voice: 'pad', chord: 'upper', steps: [0], len: 16, vel: 0.07 },
+    { voice: 'bell', vel: 0.12, bars: [{ 0: 81, 8: 78 }, { 0: 76, 4: 74 }, { 0: 79, 8: 74 }, { 0: 73, 8: 76 }] },
+    { voice: 'viol', vel: 0.09, from: 8, bars: [{ 0: [69, 8], 8: [66, 8] }, { 0: [64, 4], 4: [62, 12] }, { 0: [67, 8], 8: [71, 8] }, { 0: [69, 16] }] },
+  ],
+};
+
 export const SONGS = {
+  quiet: compile(quiet), oath: compile(oath), oath3: compile(oath3), ending: compile(endingSong),
   sky: compile(skySong), matriarch: compile(matriarch),
   bastion: compile(bastion), sentinel: compile(sentinel), gallowwood: compile(gallowwood), stag: compile(stag) };
 

@@ -4,6 +4,7 @@ import { buildTanith, CHEST_X, CHEST_Y, FLUTTER, BANKS } from './art/tanith.js';
 import { buildGallowwood } from './art/gallowwood.js';
 import { buildBastion } from './art/bastion.js';
 import { buildSky } from './art/sky.js';
+import { buildOath } from './art/oath.js';
 import { stampSegs } from './art/pixel.js';
 
 const { w: W, h: H } = CFG.view;
@@ -31,7 +32,7 @@ export class Renderer {
     this.aura = [S.buildAura(FIRE), S.buildAura(ICE)];
     this.tanith = buildTanith();
     // each stage's art is drawn the first time it is needed
-    this.builders = { range: () => this.buildRange(), gallowwood: buildGallowwood, bastion: buildBastion, sky: buildSky };
+    this.builders = { range: () => this.buildRange(), gallowwood: buildGallowwood, bastion: buildBastion, sky: buildSky, oath: buildOath };
     this.themes = {};
     this.calm = false;        // reduced flashing
     this.resize();
@@ -49,12 +50,14 @@ export class Renderer {
     this.canvas.style.height = `${H * scale / dpr}px`;
   }
 
+  theme(id) { return this.themes[id] ??= this.builders[id](); }
+
   // Draw order matters: enemy shots go over everything except menus.
   draw(game, { hud, showPlayer = true, showHitboxes = false, moving = true } = {}) {
     const g = this.ctx;
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.imageSmoothingEnabled = false;
-    const id = game.stage.theme, theme = this.themes[id] ??= this.builders[id]();
+    const theme = this.theme(game.stage.theme);
     theme.backdrop(g, game.scroll, game, this);
     theme.motes ? theme.motes(g, game) : this.drawMotes(g, game);
 
