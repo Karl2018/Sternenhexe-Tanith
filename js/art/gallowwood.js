@@ -1,6 +1,6 @@
 import { CFG, FIRE, ICE } from '../config.js';
 import { Px, sprite, makeCanvas, bayer, hash, lerpTable, stampSegs } from './pixel.js';
-import { CHOIR } from './choir.js';
+import { CHOIR, PANE, IRON, WAX, INK, glass, iron, rod, halves, wax } from './choir.js';
 import { antler } from '../bosses/stag.js';
 
 const { w: W, h: H } = CFG.view;
@@ -14,40 +14,36 @@ export const STAG_AX = 48, STAG_AY = 42;   // skull anchor inside its sprite
 function stagHead() {
   const p = new Px(96, 124), cx = STAG_AX;
   const half = y => lerpTable([[8, 8], [16, 19], [28, 25], [40, 27], [50, 23], [62, 17], [78, 13], [90, 13.5], [100, 14], [108, 11], [114, 5]], y);
-  for (const s of [-1, 1]) {                              // torn ears
-    p.poly([[cx + s * 20, 24], [cx + s * 34, 14], [cx + s * 46, 20], [cx + s * 40, 25], [cx + s * 43, 30], [cx + s * 34, 31], [cx + s * 24, 36]], '#3d322b');
-    p.poly([[cx + s * 24, 27], [cx + s * 34, 19], [cx + s * 40, 22], [cx + s * 30, 29]], '#6a4a40');
+  for (const s of [-1, 1]) {                              // ears of leaded glass
+    p.poly([[cx + s * 20, 24], [cx + s * 34, 13], [cx + s * 47, 18], [cx + s * 38, 31], [cx + s * 24, 36]], glass(s < 0 ? FIRE : ICE, 6, 3, 0, 0, PANE));
+    rod(p, [[cx + s * 20, 24], [cx + s * 34, 13], [cx + s * 47, 18]], 1, 0.5);
   }
-  const flesh = (x, y) => (hash(x >> 2, y >> 2, 1) * 0.6 + hash(x >> 1, y >> 1, 2) * 0.4) + (x - cx) / 70 + (y < 34 ? 0.12 : 0) - (y > 70 ? 0.18 : 0) > 0.56;
-  p.area(0, 8, 96, 114, (x, y) => Math.abs(x - cx) < half(y) + (hash(y, x > cx ? 1 : 2) - 0.5) * 1.6, (x, y) => {
-    const k = (x - cx) / half(y), d = bayer(x, y) - 0.5;
-    if (flesh(x, y)) {                                    // hide still clinging on
-      const v = 0.55 - Math.abs(k) * 0.8 - (k > 0 ? 0.12 : 0) + d * 0.5 + hash(x, y >> 2) * 0.25;
-      return v > 0.45 ? '#6b5444' : v > 0.12 ? '#4b3a31' : v > -0.2 ? '#33372a' : '#211c1a';
-    }
-    const ridge = 1 - Math.min(1, Math.abs(k + 0.12) * 1.25);
-    const v = ridge - (k > 0.45 ? 0.25 : 0) - Math.max(0, y - 88) * 0.012 + d * 0.3;
-    return v > 0.72 ? '#e4d8b8' : v > 0.42 ? '#bfae8c' : v > 0.12 ? '#8f7e65' : '#5c4e42';
-  });
+  p.area(0, 8, 96, 114, (x, y) => Math.abs(x - cx) < half(y), wax(cx, 30, 8, 106));
+  // a tall window let into the brow, one light each side
+  p.poly([[cx, 6], [cx + 12, 20], [cx + 11, 36], [cx, 48], [cx - 11, 36], [cx - 12, 20]], IRON[1]);
+  p.poly([[cx, 9], [cx + 10, 21], [cx + 9, 35], [cx, 45], [cx - 9, 35], [cx - 10, 21]], halves(cx, 6, 5, PANE));
   for (const s of [-1, 1]) {
-    p.limb([[cx + s * 5, 26], [cx + s * 14, 28], [cx + s * 25, 34]], 3.2, 2, s < 0 ? '#d3c4a0' : '#8f7e65');  // brow
+    rod(p, [[cx, 7], [cx + s * 11, 20], [cx + s * 10, 36], [cx, 47]], 0.9);
+    p.limb([[cx + s * 8, 30], [cx + s * 16, 28], [cx + s * 26, 34]], 3, 1.8, iron(cx + s * 10));                    // brow band
     p.ell(cx + s * 14, 38, 7.4, 6, '#070506', s * 0.3);
     p.ell(cx + s * 5, 94, 3, 5.4, '#0d0909', s * -0.3);
-    p.limb([[cx + s * 17, 50], [cx + s * 12, 62], [cx + s * 10, 78]], 1.1, 0.6, '#3b3029');
+    const [hi, mid, lo] = GLOW[s < 0 ? FIRE : ICE];                                                              // tears run the length of the face
+    p.limb([[cx + s * 14, 43], [cx + s * 12.5, 58], [cx + s * 10, 74]], 1.7, 0.7, lo); p.limb([[cx + s * 14, 43], [cx + s * 12.5, 57], [cx + s * 11, 66]], 0.8, 0.5, mid); p.set(cx + s * 14, 45, hi);
+    p.limb([[cx + s * 22, 47], [cx + s * 15, 66], [cx + s * 13, 88], [cx + s * 13.5, 102]], 1.6, 1, IRON[2]);         // iron cage of the mask
   }
-  p.limb([[cx - 3, 12], [cx - 6, 24], [cx - 2, 33], [cx - 5, 46], [cx - 1, 58]], 0.9, 0.5, '#2a211d');        // cracked skull
-  p.limb([[cx - 6, 24], [cx - 12, 22]], 0.6, 0.5, '#2a211d');
-  for (let i = -4; i <= 4; i++) p.poly([[cx + i * 2.6 - 1.2, 108], [cx + i * 2.6 + 1.2, 108], [cx + i * 2.6, 114 - Math.abs(i) * 0.6]], '#d8cba8');
-  p.rim('#f1e7c8', -1, 0);
-  return sprite(p.outline('#08060a'));
+  for (const y of [70, 84]) rod(p, [[cx - half(y), y - 2], [cx, y + 2], [cx + half(y), y - 2]], 1);
+  p.limb([[cx - 1, 48], [cx + 2, 58], [cx - 1, 68]], 0.7, 0.5, INK);
+  for (let i = -4; i <= 4; i++) p.poly([[cx + i * 2.6 - 1.2, 108], [cx + i * 2.6 + 1.2, 108], [cx + i * 2.6, 114 - Math.abs(i) * 0.6]], IRON[3]);
+  p.rim(WAX[3], -1, 0);
+  return sprite(p.outline(INK));
 }
 
 function stagJaw() {
   const p = new Px(40, 40), cx = 20;
-  p.poly([[8, 0], [32, 0], [29, 22], [24, 33], [16, 33], [11, 22]], (x, y) => x < 14 ? '#8f7e65' : x > 26 ? '#4a3e35' : y > 28 ? '#6f604f' : '#2a100f');
-  for (let i = -3; i <= 3; i++) p.poly([[cx + i * 2.7 - 1.2, 27], [cx + i * 2.7 + 1.2, 27], [cx + i * 2.7, 20]], '#cfc1a0');
-  for (let i = 0; i < 6; i++) p.limb([[11 + i * 3.6, 30], [10 + i * 3.8 + hash(i) * 3, 38 + hash(i, 2) * 3]], 1.1, 0.5, '#3b372a');
-  return sprite(p.outline('#08060a'));
+  p.poly([[8, 0], [32, 0], [29, 22], [24, 33], [16, 33], [11, 22]], (x, y) => x < 14 || x > 26 || y > 28 ? iron(cx)(x, y) : '#170a10');
+  for (let i = -3; i <= 3; i++) p.poly([[cx + i * 2.7 - 1.2, 28], [cx + i * 2.7 + 1.2, 28], [cx + i * 2.7, 20]], WAX[2]);
+  for (let i = 0; i < 6; i++) p.limb([[11 + i * 3.6, 31], [11 + i * 3.6, 35 + hash(i, 2) * 5]], 1.2, 0.5, WAX[i & 1 ? 1 : 2]);   // wax drips for a beard
+  return sprite(p.outline(INK));
 }
 
 // neck, mane and shoulders: a hillside of wet fur and exposed ribs
@@ -55,22 +51,26 @@ const BODY_UP = 110;     // spare height, seen only when he lunges
 function stagBody() {
   const w = 300, up = BODY_UP, p = new Px(w, 210 + up), cx = w / 2;
   const half = y => lerpTable([[0, 149], [56, 147], [84, 132], [104, 100], [122, 66], [150, 47], [180, 31], [208, 6]], y - up);
-  p.area(0, 0, w, 210 + up, (x, y) => Math.abs(x - cx) < half(y) + Math.sin(x * 0.9 + y * 0.35) * 3 + hash(x >> 1, y >> 3) * 9 - 4, (x, y) => {
-    const strand = Math.sin((x - cx) * 0.34 + Math.sin(y * 0.09) * 2 + (x - cx) * y * 0.0007);
-    const v = strand * 0.5 - Math.abs(x - cx) / 260 + (hash(x >> 1, y >> 3, 4) - 0.5) * 0.7 + (bayer(x, y) - 0.5) * 0.3 - (y - up) / 700;
-    return v > 0.42 ? '#3a342c' : v > 0.08 ? '#28241f' : v > -0.3 ? '#1b1917' : '#121011';
-  });
-  for (const s of [-1, 1]) for (let i = 0; i < 5; i++) {   // ribs through the hide
-    const y = up + 18 + i * 15;
-    p.limb([[cx + s * (62 + i * 1), y], [cx + s * (90 - i * 4), y + 4], [cx + s * (112 - i * 9), y + 17]], 3, 1.4, '#0e0c0d');
-    p.limb([[cx + s * (62 + i * 1), y - 1], [cx + s * (90 - i * 4), y + 3], [cx + s * (111 - i * 9), y + 15]], 1.6, 0.8, '#77694f');
+  const pane = halves(cx, 13, 21);
+  p.area(0, 0, w, 210 + up, (x, y) => Math.abs(x - cx) < half(y), (x, y) => y - up > 176 + (hash(x >> 2, 3) - 0.5) * 26 ? null : pane(x, y));
+  // a choir's worth of iron ribs arching off one spine
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < 9; i++) {
+      const y = i * 38 - 30, reach = Math.min(148, half(y + 60));
+      rod(p, [[cx + s * 4, y], [cx + s * reach * 0.45, y + 8], [cx + s * reach * 0.82, y + 34], [cx + s * reach * 0.98, y + 74]], 2.4, 1.2);
+    }
+    const rim = []; for (let y = 0; y <= 180 + up; y += 12) rim.push([cx + s * (half(y) - 1), y]);
+    rod(p, rim, 2.2, 1.4);
+    for (let i = 0; i < 6; i++) { const y = up + 62 + i * 20, x = cx + s * (half(y - up + up) - 1); p.limb([[x, y], [x + s * 3, y - 14 - (i & 1) * 6]], 2.2, 0.5, IRON[2]); }
   }
-  p.rim('#4d4538', -1, 0);
-  return sprite(p.outline('#08060a'));
+  rod(p, [[cx, 0], [cx, 170 + up]], 3.4, 2);
+  // stubs of candle burned down along the shoulders, long since cold
+  for (let i = 0; i < 14; i++) { const x = 26 + i * 19, y = up + 26 + Math.abs(i - 6.5) * 3; if (Math.abs(x - cx) > 40) { p.limb([[x, y], [x, y - 7 - hash(i, 6) * 6]], 2, 1.7, WAX[1]); p.limb([[x - 1, y], [x - 1, y - 6]], 0.6, 0.6, WAX[2]); p.limb([[x + 1, y], [x + 1, y + 5 + hash(i, 9) * 7]], 1, 0.5, WAX[0]); } }
+  return sprite(p.outline(INK));
 }
 
-const CHAR = ['#0a0607', '#3a201a', '#5b2f20', '#c4501c'];
-const RIME = ['#0a1018', '#44596a', '#7c97a8', '#d5e6ee'];
+const CHAR = [INK, '#5a1a10', '#a03a16', '#e88a40'];
+const RIME = [INK, '#1f4c70', '#4a90b8', '#cfeefa'];
 
 /* ---------- scenery ---------- */
 
@@ -228,8 +228,8 @@ export function buildGallowwood() {
           const hx = x + s * ox, sw = Math.sin(e.t * 0.04 + ox) * 4;
           for (let k = 0; k < len; k += 2) { g.fillStyle = '#5f533f'; g.fillRect(Math.round(hx + sw * k / len), y + oy + k, 1, 2); }
           g.fillStyle = '#0a080c'; g.fillRect(Math.round(hx + sw) - 3, y + oy + len, 7, 12);
-          g.fillStyle = '#4a4036'; g.fillRect(Math.round(hx + sw) - 2, y + oy + len + 1, 5, 10);
-          g.fillStyle = '#7a6a54'; g.fillRect(Math.round(hx + sw) - 2, y + oy + len + 1, 2, 10);
+          g.fillStyle = '#36303f'; g.fillRect(Math.round(hx + sw) - 2, y + oy + len + 1, 5, 10);
+          g.fillStyle = '#8a8294'; g.fillRect(Math.round(hx + sw) - 2, y + oy + len + 1, 2, 10);
         }
         const hot = e.tell && e.tell.el !== ICE, cold = e.tell && e.tell.el !== FIRE;
         stampSegs(g, antler(e, -1), hot && e.t % 8 < 4 ? ['#0a0607', '#6b2a16', '#a8431a', '#ff9a3c'] : CHAR);

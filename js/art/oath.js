@@ -1,21 +1,22 @@
 import { CFG, FIRE, ICE } from '../config.js';
 import { Px, sprite, makeCanvas, bayer, hash, lerpTable, stampSegs } from './pixel.js';
 import { clouds, drawLightning } from './sky.js';
+import { PANE, DIM, IRON, WAX, INK, glass, iron as ironAt, rod, rose, wax } from './choir.js';
 
 const { w: W, h: H } = CFG.view;
-const TAU = Math.PI * 2, INK = '#08060a';
+const TAU = Math.PI * 2;
 const GLOW = [['#ffc247', '#ff7417', '#7a2408'], ['#f2fcff', '#8fd2ff', '#2b5f8f']];
-const CHAR = ['#0b0809', '#171113', '#261c1e', '#3b2d2d', '#5a4740'];   // the burning half
-const RIME = ['#0a0d12', '#151c24', '#25313c', '#3e4f5c', '#6b808c'];   // the frozen half
+const CHAR = ['#0e0809', '#1f0d0c', '#3c150e', '#642413', '#93401c'];   // the burning half
+const RIME = ['#0a0e14', '#101f2c', '#1a3850', '#2d5c7a', '#5a93b0'];   // the frozen half
 const STEEL = ['#fbf7ee', '#c9c4bb', '#7d7a78'];
 
-// Overlapping scales, lit from the upper left. `side` < 0 is charred, > 0 rimed.
+// Every scale is a small leaded pane. `side` < 0 is fire glass, > 0 ice.
 function hide(x, y, side, lift = 0, size = 7) {
   const row = Math.floor(y / size), u = ((x + (row & 1) * size / 2) % size + size) % size;
-  const v = 0.55 + lift - (y % size) / size * 0.5 - Math.abs(u - size / 2) / size * 0.45 + (hash(x >> 1, y >> 1) - 0.5) * 0.25 + (bayer(x, y) - 0.5) * 0.2;
+  const v0 = ((y % size) + size) % size, col = Math.floor((x + (row & 1) * size / 2) / size);
+  if (u < 1 || v0 > size - 1.2 - Math.abs(u - size / 2) * 0.5 + 0.8) return INK;
+  const v = 0.3 + lift + hash(col, row, 6) * 0.42 - v0 / size * 0.22 + (u < size / 2 ? 0.1 : 0);
   const pal = side < 0 ? CHAR : RIME;
-  if (side < 0 && hash(x >> 1, y >> 1, 17) > 0.965) return '#6e2a12';
-  if (side > 0 && hash(x, y, 18) > 0.965) return '#8ea3ae';
   return pal[Math.max(0, Math.min(4, Math.floor(v * 4.2)))];
 }
 
@@ -26,9 +27,9 @@ function head(open) {
   const p = new Px(112, 124), cx = HX;
   const side = x => (x < cx ? -1 : 1);
   for (const s of [-1, 1]) {
-    p.limb([[cx + s * 15, 40], [cx + s * 30, 28], [cx + s * 40, 14], [cx + s * 37, 1]], 6.5, 1, (x, y) => (Math.floor(y / 4) + x) % 5 < 1 ? '#2b2422' : s < 0 ? '#5d4c40' : '#66727a');
-    p.limb([[cx + s * 20, 52], [cx + s * 34, 50], [cx + s * 44, 42]], 4, 0.7, s < 0 ? '#4b3d35' : '#52606a');
-    p.limb([[cx + s * 19, 62], [cx + s * 30, 66], [cx + s * 37, 62]], 3, 0.6, s < 0 ? '#3f332e' : '#445059');
+    p.limb([[cx + s * 15, 40], [cx + s * 30, 28], [cx + s * 40, 14], [cx + s * 37, 1]], 6.5, 1, (x, y) => Math.floor(y / 5) % 2 ? IRON[2] : (x - cx) * s < 34 ? IRON[3] : IRON[1]);
+    p.limb([[cx + s * 20, 52], [cx + s * 34, 50], [cx + s * 44, 42]], 4, 0.7, IRON[2]);
+    p.limb([[cx + s * 19, 62], [cx + s * 30, 66], [cx + s * 37, 62]], 3, 0.6, IRON[1]);
   }
   if (open) {
     p.poly([[cx - 13, 84], [cx + 13, 84], [cx + 10, 112], [cx + 4, 120], [cx - 4, 120], [cx - 10, 112]], (x, y) => hide(x, y, side(x), -0.15, 5));
@@ -37,12 +38,16 @@ function head(open) {
   }
   p.area(20, 26, 92, 98, (x, y) => Math.abs(x - cx) < lerpTable([[27, 8], [36, 20], [46, 24], [58, 22], [68, 14], [80, 11], [90, 12], [97, 7]], y),
     (x, y) => hide(x, y, side(x), 0.12 - Math.abs(x - cx) / 60 + (Math.abs(x - cx) < 4 ? 0.22 : 0), 6));
-  for (let y = 30; y < 88; y += 7) p.limb([[cx, y], [cx, y + 4]], 1.8, 0.8, y % 2 ? '#4a4344' : '#5d5654');   // crest
+  // a mask of poured wax bolted over the skull, split by a lead seam
+  p.poly([[cx, 27], [cx + 9, 36], [cx + 19, 41], [cx + 20, 52], [cx + 11, 62], [cx + 8, 78], [cx + 8, 90], [cx, 96], [cx - 8, 90], [cx - 8, 78], [cx - 11, 62], [cx - 20, 52], [cx - 19, 41], [cx - 9, 36]], wax(cx, 34, 27, 70));
+  p.limb([[cx, 28], [cx + 1, 46], [cx - 1, 62], [cx, 94]], 0.8, 0.8, INK);
+  for (const y of [68, 80]) rod(p, [[cx - 10, y - 3], [cx, y], [cx + 10, y - 3]], 1);
   for (const s of [-1, 1]) {
     p.poly([[cx + s * 5, 53], [cx + s * 20, 43], [cx + s * 21, 49], [cx + s * 9, 58]], INK);
-    p.limb([[cx + s * 5, 51], [cx + s * 21, 41]], 1.8, 1.2, s < 0 ? CHAR[4] : RIME[4]);
+    p.limb([[cx + s * 5, 51], [cx + s * 21, 41]], 1.8, 1.2, ironAt(cx + s * 12));
     const G = GLOW[s < 0 ? FIRE : ICE];
     p.ell(cx + s * 13, 50.5, 3, 2.2, G[1]); p.set(cx + s * 13, 50, G[0]); p.set(cx + s * 13 - 1, 50, G[0]);
+    p.limb([[cx + s * 12, 55], [cx + s * 9, 66], [cx + s * 7, 76]], 1.3, 0.5, G[2]); p.limb([[cx + s * 12, 55], [cx + s * 9.6, 64]], 0.6, 0.5, G[1]);
     p.ell(cx + s * 5, 90, 1.7, 1.3, INK);
     for (let i = 0; i < 4; i++) p.limb([[cx + s * (11.5 - i * 1.5), 90 + i * 2], [cx + s * (11 - i * 1.6), 97 + i * 2]], 1.2, 0.4, '#d6cbad');
   }
@@ -52,7 +57,7 @@ function head(open) {
 
 const SX = 6, SY = 96;                  // shoulder inside the wing sprite
 function dragonWing(s, f) {
-  const p = new Px(214, 216), lift = [34, 10, -16][f], pal = s < 0 ? CHAR : RIME;
+  const p = new Px(214, 216), lift = [34, 10, -16][f], pane = glass(s < 0 ? FIRE : ICE, 15, 51, 0, -lift * 0.6, DIM);
   const wrist = [88, 50 - lift * 0.9], elbow = [44, 82 - lift * 0.4];
   const tips = [[206, 60 - lift * 1.3], [192, 128 - lift * 0.5], [146, 172], [92, 184], [38, 158]].map(([x, y]) => [x, Math.max(4, y)]);
   // membrane between fingers, scalloped and full of holes
@@ -61,11 +66,9 @@ function dragonWing(s, f) {
   p.poly([[SX, SY - 8], elbow, wrist, ...edge, [SX, SY + 40]], (x, y) => {
     const n = Math.sin(x * 0.19 + y * 0.11 + s) * Math.sin(y * 0.16 - x * 0.09 + s * 2) + (hash(x >> 1, y >> 1, 31) - 0.5) * 0.16, far = Math.hypot(x - wrist[0], y - wrist[1]);
     if (n > 0.9 && far > 55) return null;
-    const v = 0.35 + Math.sin(far * 0.09 + x * 0.02) * 0.18 - far / 420 + (bayer(x, y) - 0.5) * 0.35 + (hash(x >> 1, y >> 2, 5) - 0.5) * 0.2;
-    if (n > 0.8 && far > 48) return s < 0 ? (bayer(x, y) > 0.5 ? '#4e1f12' : '#2a1512') : (bayer(x, y) > 0.5 ? '#4f6470' : '#2a3843');
-    return pal[v > 0.42 ? 3 : v > 0.2 ? 2 : v > 0 ? 1 : 0];
+    return pane(x, y);
   });
-  const bone = s < 0 ? ['#2f2525', '#6a5549'] : ['#2c3842', '#7f929d'];
+  const bone = [IRON[1], IRON[3]];
   for (const t of tips) {
     const m = [(wrist[0] + t[0]) / 2 + 4, (wrist[1] + t[1]) / 2 - 7];
     p.limb([wrist, m, t], 3.4, 0.8, bone[0]); p.limb([wrist, m, t].map(q => [q[0] - 0.6, q[1] - 1]), 1.2, 0.4, bone[1]);
@@ -80,17 +83,17 @@ function dragonBody() {
   const p = new Px(132, 150), cx = 66;
   p.area(8, 0, 124, 130, (x, y) => Math.abs(x - cx) < lerpTable([[0, 18], [26, 38], [52, 46], [84, 36], [112, 18], [130, 5]], y) + Math.sin(y * 0.9),
     (x, y) => hide(x, y, x < cx ? -1 : 1, 0.1 - Math.abs(x - cx) / 90, 9));
-  for (let i = 0; i < 6; i++) p.limb([[cx - 26 + i * 2, 50 + i * 10], [cx, 56 + i * 10], [cx + 26 - i * 2, 50 + i * 10]], 1.6, 1.6, '#4d4540');
+  for (let i = 0; i < 6; i++) p.limb([[cx - 26 + i * 2, 50 + i * 10], [cx, 56 + i * 10], [cx + 26 - i * 2, 50 + i * 10]], 1.8, 1.8, i & 1 ? IRON[2] : IRON[3]);
   for (const s of [-1, 1]) {
     p.limb([[cx + s * 34, 74], [cx + s * 50, 98], [cx + s * 42, 122]], 9, 5, (x, y) => hide(x, y, s, 0, 7));
-    for (const d of [-9, -1, 7]) p.limb([[cx + s * 42, 120], [cx + s * 42 + d, 134], [cx + s * 42 + d * 0.8, 143]], 2.6, 0.7, '#8f8570');
+    for (const d of [-9, -1, 7]) p.limb([[cx + s * 42, 120], [cx + s * 42 + d, 134], [cx + s * 42 + d * 0.8, 143]], 2.6, 0.7, WAX[1]);
   }
   return sprite(p.outline(INK));
 }
 function plate(r, s) {
   const p = new Px(r * 2 + 8, r * 2 + 8), c = r + 4;
   p.ell(c, c, r, r * 0.86, (x, y) => hide(x, y, x < c + s ? -1 : 1, 0.18 - Math.abs(x - c) / r * 0.3 - (y - c) / r * 0.15, 6));
-  p.poly([[c - 3, c - r * 0.4], [c + 3, c - r * 0.4], [c, c + r * 0.75]], '#575050');
+  p.poly([[c - 3, c - r * 0.4], [c + 3, c - r * 0.4], [c, c + r * 0.75]], IRON[2]);
   return p.outline(INK).canvas();
 }
 
@@ -110,14 +113,16 @@ function knight(f, pose = 'stand') {
   p.poly([[cx - 12, 21 + d], [cx + 12, 21 + d], [cx + 9, 36 + d], [cx + 11, 47 + d * 0.6], [cx - 11, 47 + d * 0.6], [cx - 9, 36 + d]], iron);
   for (let i = -2; i <= 2; i++) p.limb([[cx + i * 4.4, 43 + d * 0.6], [cx + i * 5.2, 53 + d * 0.5]], 2.6, 1.6, iron);
   // the oath itself: strips of parchment nailed to the plate
-  for (const [x, y, L] of [[-6, 26, 13], [1, 25, 17], [7, 28, 10]]) {
+  for (const [x, y, L] of [[-9, 26, 13], [9, 27, 11]]) {
     p.limb([[cx + x, y + d], [cx + x + Math.sin(w + x) * 1.6, y + L + d]], 1.8, 1.5, (px, py) => py % 3 === 0 ? '#6a5a44' : '#b8a98a');
     p.ell(cx + x, y + d, 1.5, 1.5, '#7e2420');
   }
+  rose(p, cx, 31 + d, 6, PANE, 6);
   p.ell(cx - 14, 23 + d, 7.5, 6, iron); p.ell(cx + 14, 24 + d, 6.4, 5.2, iron);
   p.limb([[cx - 15, 19 + d], [cx - 22, 10 + d]], 2, 0.5, '#4a484f');             // one pauldron horn is left
   p.poly([[cx - 8, 22 + d], [cx - 9, 13 + d], [cx - 6, 5 + d], [cx, 2 + d], [cx + 6, 5 + d], [cx + 9, 13 + d], [cx + 8, 22 + d], [cx, 25 + d]], iron);
-  p.limb([[cx - 7, 13 + d], [cx + 7, 13 + d]], 1.1, 1.1, INK); p.limb([[cx, 8 + d], [cx, 21 + d]], 0.8, 0.8, INK);
+  p.area(cx - 6, 8 + d, cx + 6, 23 + d, (x, y) => Math.abs(x - cx) < 5 - Math.max(0, y - 17 - d) * 0.6, wax(cx, 14, 8 + d, 16));
+  p.limb([[cx - 5, 13 + d], [cx + 5, 13 + d]], 1, 1, INK); p.limb([[cx, 8 + d], [cx, 21 + d]], 0.5, 0.5, INK);
   if (!kneel) { p.set(cx - 4, 13, GLOW[0][1]); p.set(cx - 3, 13, GLOW[0][0]); p.set(cx + 3, 13, GLOW[1][1]); p.set(cx + 4, 13, GLOW[1][0]); }
   for (let i = -8; i <= 8; i += 2) p.set(cx + i, 17 + d + Math.abs(i) * 0.3, i % 4 ? '#8b8478' : '#4e4a46');  // chain bound about the helm
   for (const [x, h] of [[-5, 5], [0, 7], [5, 4]]) p.limb([[cx + x, 5 + d], [cx + x, 5 + d - h * 0.8]], 1.1, 0.9, '#a89c80');   // candle stubs
@@ -133,15 +138,15 @@ function summit() {
   const skin = (lift, size) => (x, y) => hide(x, y, side(x, y), lift, size);
   // wings propped up like torn tents
   const tent = (a, b, tips, s) => {
-    p.poly([a, b, ...tips], (x, y) => Math.sin(x * 0.23 + y * 0.14) * Math.sin(y * 0.2 - x * 0.1) > 0.86 ? null : (s < 0 ? CHAR : RIME)[bayer(x, y) > 0.6 - y / 500 ? 1 : 2]);
+    p.poly([a, b, ...tips], (x, y) => Math.sin(x * 0.23 + y * 0.14) * Math.sin(y * 0.2 - x * 0.1) > 0.86 ? null : glass(s < 0 ? FIRE : ICE, 11, 61, 0, 0, DIM)(x, y));
     p.limb([a, b], 4, 3, skin(0.1, 5));
-    for (const t of tips) p.limb([b, t], 1.8, 0.7, s < 0 ? '#4a3b35' : '#5b6d79');
+    for (const t of tips) p.limb([b, t], 1.8, 0.7, IRON[2]);
   };
   tent([84, 118], [48, 34], [[4, 58], [-6, 104], [28, 132]], -1);
   tent([176, 114], [214, 30], [[282, 48], [292, 96], [246, 132]], 1);
   p.ell(128, 128, 82, 36, skin(0.1, 9), -0.06);
-  for (let i = 0; i < 7; i++) { const x = 74 + i * 17; p.limb([[x, 100 + Math.abs(i - 3) * 3], [x - 7, 116], [x - 3, 136]], 2.6, 1.4, i < 4 ? '#75685a' : '#83909a'); }
-  for (let i = 0; i < 12; i++) { const x = 58 + i * 13; p.limb([[x, 104 - Math.sin(i / 11 * Math.PI) * 14], [x + 2, 92 - Math.sin(i / 11 * Math.PI) * 15]], 2.4, 0.5, i < 8 ? '#3f3331' : '#566772'); }
+  for (let i = 0; i < 7; i++) { const x = 74 + i * 17; p.limb([[x, 100 + Math.abs(i - 3) * 3], [x - 7, 116], [x - 3, 136]], 2.6, 1.4, IRON[3]); }
+  for (let i = 0; i < 12; i++) { const x = 58 + i * 13; p.limb([[x, 104 - Math.sin(i / 11 * Math.PI) * 14], [x + 2, 92 - Math.sin(i / 11 * Math.PI) * 15]], 2.4, 0.5, IRON[1]); }
   p.limb([[196, 122], [238, 108], [282, 116], [318, 132]], 17, 9, skin(0.12, 7));
   p.poly([[304, 118], [326, 116], [346, 126], [359, 138], [352, 146], [312, 146]], skin(0.2, 5));
   p.limb([[312, 120], [298, 104], [302, 86]], 4, 0.8, '#66727a'); p.limb([[320, 118], [314, 104], [322, 92]], 3, 0.6, '#52606a');

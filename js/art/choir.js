@@ -5,16 +5,18 @@ import { Px, sprite, hash, lerpTable } from './pixel.js';
 // broken church windows. Whatever burns behind the glass is what they throw,
 // so the colour of an enemy is always its element.
 const TAU = Math.PI * 2;
-const INK = '#08060a';
+export const INK = '#08060a';
 const GLOW = [['#ffc247', '#ff7417', '#7a2408'], ['#f2fcff', '#8fd2ff', '#2b5f8f']];
-const PANE = [['#4a130c', '#80220f', '#b04016', '#d9692a'], ['#12304c', '#1f527c', '#3f86b0', '#7dbcd8'], ['#26222c', '#3a3442', '#524a5c', '#6f667a']];
-const IRON = ['#17151c', '#2d2a35', '#4b4656', '#8a8294'];
-const WAX = ['#6d5f50', '#a59680', '#d6c9ae', '#f0e7d0'];
+export const PANE = [['#4a130c', '#80220f', '#b04016', '#d9692a'], ['#12304c', '#1f527c', '#3f86b0', '#7dbcd8'], ['#26222c', '#3a3442', '#524a5c', '#6f667a']];
+export const IRON = ['#17151c', '#2d2a35', '#4b4656', '#8a8294'];
+export const WAX = ['#6d5f50', '#a59680', '#d6c9ae', '#f0e7d0'];
 const DEAD = 2;
+// Bosses fill half the screen, so their glass is darker: shots must stay on top.
+export const DIM = [['#1c0a0a', '#36120d', '#571f12', '#77301a'], ['#0b141e', '#132a3c', '#1f4560', '#336982'], ['#131118', '#1e1b25', '#2b2733', '#3d3748']];
 
 // Irregular leaded panes. (ox, oy) moves the pattern with the limb it is on.
-function glass(el, size = 5, seed = 1, ox = 0, oy = 0) {
-  const pal = PANE[el ?? DEAD];
+export function glass(el, size = 5, seed = 1, ox = 0, oy = 0, from = PANE) {
+  const pal = from[el ?? DEAD];
   return (x, y) => {
     const u = (x - ox) / size, v = (y - oy) / size, cu = Math.floor(u), cv = Math.floor(v);
     let a = 9, b = 9, id = 0;
@@ -27,8 +29,8 @@ function glass(el, size = 5, seed = 1, ox = 0, oy = 0) {
     return pal[id > 0.82 ? 3 : id > 0.45 ? 2 : id > 0.16 ? 1 : 0];
   };
 }
-const iron = cx => (x, y) => { const v = (cx - x) / 22 + hash(x >> 1, y >> 1, 3) * 0.4; return v > 0.55 ? IRON[3] : v > 0.12 ? IRON[2] : IRON[1]; };
-const rod = (p, pts, r = 1, r1 = r) => { p.limb(pts, r + 0.5, r1 + 0.4, IRON[1]); p.limb(pts, r * 0.55, r1 * 0.5, IRON[3]); };
+export const iron = cx => (x, y) => { const v = (cx - x) / 22 + hash(x >> 1, y >> 1, 3) * 0.4; return v > 0.55 ? IRON[3] : v > 0.12 ? IRON[2] : IRON[1]; };
+export const rod = (p, pts, r = 1, r1 = r) => { p.limb(pts, r + 0.5, r1 + 0.4, IRON[1]); p.limb(pts, r * 0.55, r1 * 0.5, IRON[3]); };
 
 // A cast wax face with its eyes shut, weeping whatever is inside.
 function face(p, cx, cy, rx, ry, el, mouth = 0) {
@@ -249,6 +251,26 @@ function nave(el, f) {
   for (const [x, y] of [[88, 24], [94, 20], [100, 22]]) rod(p, [[97, 32], [x, y]], 0.8, 0.2);
   return p.outline(INK);
 }
+
+// Fire glass left of cx, ice glass right of it, with a lead seam between.
+export function halves(cx, size, seed, from = DIM) {
+  const l = glass(FIRE, size, seed, 0, 0, from), r = glass(ICE, size, seed + 1, 0, 0, from);
+  return (x, y) => Math.abs(x + 0.5 - cx) < 1 ? INK : x < cx ? l(x, y) : r(x, y);
+}
+// A round window: rings and petals, half fire, half ice.
+export function rose(p, cx, cy, R, from = PANE, petals = 12) {
+  p.ell(cx, cy, R + 3, R + 3, INK); p.ell(cx, cy, R + 2, R + 2, iron(cx)); p.ell(cx, cy, R, R, (x, y) => {
+    const dx = x + 0.5 - cx, dy = y + 0.5 - cy, r = Math.hypot(dx, dy) / R, q = (Math.atan2(dy, dx) / TAU + 1) * petals + (r > 0.62 ? 0.5 : 0);
+    if (Math.abs(dx) < 0.8 || Math.abs(r - 0.62) < 0.8 / R || Math.abs(r - 0.26) < 0.8 / R) return INK;
+    if (r > 0.26 && Math.abs(q % 1 - 0.5) > 0.5 - petals / TAU * 0.75 / (r * R)) return INK;
+    return from[dx < 0 ? 0 : 1][r < 0.26 ? 3 : (Math.floor(q) + (r > 0.62 ? 1 : 0)) % 3 + 1];
+  });
+}
+// Big wax masks are shaped by the caller; this is how the wax takes the light.
+export const wax = (cx, w, top, h) => (x, y) => {
+  const v = (cx - x) / w * 0.7 + 0.62 - Math.max(0, y - top - h * 0.55) / h * 0.7 + (hash(x >> 1, y >> 2, 8) - 0.5) * 0.18;
+  return v > 0.8 ? WAX[3] : v > 0.42 ? WAX[2] : v > 0.1 ? WAX[1] : WAX[0];
+};
 
 export const CHOIR = {
   crow: () => [null, FIRE, ICE].map(el => [0, 1, 2].map(f => shard(f, el))),

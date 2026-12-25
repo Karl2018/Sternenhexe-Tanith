@@ -1,76 +1,60 @@
-import { CFG } from '../config.js';
+import { CFG, FIRE, ICE } from '../config.js';
 import { Px, sprite, makeCanvas, bayer, hash, lerpTable } from './pixel.js';
-import { CHOIR } from './choir.js';
+import { CHOIR, PANE, DIM, IRON, WAX, INK, glass, rod, halves, wax } from './choir.js';
 
 const { w: W, h: H } = CFG.view;
 const GLOW = [['#ffc247', '#ff7417', '#7a2408'], ['#f2fcff', '#8fd2ff', '#2b5f8f']];
-const INK = '#08060a';
-
-/* ---------- feathered wing, for the mother of storms ---------- */
-
-// Shoulder at (ax, ay), reaching right. lift > 0 raises the wing.
-function wing(p, ax, ay, span, lift, len, pal, n) {
-  const arm = k => [ax + span * k, ay - Math.sin(k * 2.2) * span * 0.2 - lift * k * k + (k > 0.75 ? (k - 0.75) * span * 0.5 : 0)];
-  for (let i = n; i >= 0; i--) {
-    const k = 0.08 + i / n * 0.92, [x, y] = arm(k);
-    const L = len * (0.45 + 0.55 * Math.sin(Math.min(1, k * 1.15) * Math.PI * 0.62)) * (0.9 + hash(i, 3) * 0.2);
-    const a = Math.PI / 2 - k * 0.85 + lift * 0.004;
-    const tip = [x + Math.cos(a) * L, y + Math.sin(a) * L];
-    p.limb([[x, y], [(x + tip[0]) / 2 + 1, (y + tip[1]) / 2], tip], 3.2, 0.7, i % 3 === 0 ? pal[2] : i % 3 === 1 ? pal[1] : pal[0]);
-    p.limb([[x, y], tip], 0.5, 0.4, pal[3]);
-  }
-  const pts = [0, 0.25, 0.5, 0.75, 1].map(arm);
-  p.limb(pts, 4, 1.6, pal[1]);
-  p.limb(pts.map(q => [q[0], q[1] - 1.2]), 1.6, 0.8, pal[3]);
-}
-function wings(p, cx, y, span, lift, len, pal, n) {
-  const half = new Px(p.w, p.h);
-  wing(half, cx, y, span, lift, len, pal, n);
-  for (let yy = 0; yy < p.h; yy++) for (let x = Math.floor(cx); x < p.w; x++) {
-    const c = half.get(x, yy);
-    if (c) { p.set(x, yy, c); p.set(2 * cx - 1 - x, yy, c); }
-  }
-}
-
-const PLUME = ['#17181d', '#272a32', '#393e48', '#626a76'];
 
 /* ---------- Windsbraut ---------- */
 
 const MCX = 58, MCY = 46;
 function matriarchBody() {
   const p = new Px(116, 150), cx = MCX;
-  // trailing plumes, then a body like a wet thundercloud
-  for (let i = -5; i <= 5; i++) p.limb([[cx + i * 2.4, 88], [cx + i * 5, 118], [cx + i * 6.4, 134 + hash(i, 2) * 14 - Math.abs(i) * 4]], 4, 0.8, PLUME[(i + 6) % 3]);
-  for (const s of [-1, 1]) {
-    p.limb([[cx + s * 12, 98], [cx + s * 20, 112], [cx + s * 17, 124]], 3, 2, '#8a774f');
-    for (const d of [-6, -1, 4]) p.limb([[cx + s * 17, 123], [cx + s * 17 + d, 131], [cx + s * 17 + d * 0.8, 136]], 1.5, 0.6, '#d8cba8');
+  // a train of hanging panes, then a bodice of iron hoops
+  for (const i of [-4, 4, -2, 2, -3, 3, -1, 1, 0]) {
+    const x0 = cx + i * 4, x1 = cx + i * 8.4, y1 = 146 - Math.abs(i) * 6;
+    p.poly([[x0 - 4, 90], [x0 + 4, 90], [x1 + 4.5, y1 - 16], [x1, y1], [x1 - 4.5, y1 - 16]], i ? glass(i < 0 ? FIRE : ICE, 7, i + 9, 0, 0, i & 1 ? PANE : DIM) : IRON[1]);
+    p.limb([[x0 + 4, 90], [x1 + 4.5, y1 - 16], [x1, y1]], 0.7, 0.5, IRON[2]);
   }
-  p.area(0, 48, 116, 112, (x, y) => Math.abs(x - cx) < lerpTable([[48, 16], [60, 27], [78, 25], [96, 17], [112, 7]], y) + Math.sin(y * 1.1) * 1.4, (x, y) => {
-    const row = Math.floor(y / 6), u = (x + (row & 1) * 4) % 8, scale = ((y % 6) / 6) + Math.abs(u - 4) / 9;
-    const v = 0.62 - scale * 0.55 - Math.abs(x - cx + 6) / 70 + (hash(x >> 1, y >> 1) - 0.5) * 0.25;
-    return v > 0.38 ? '#6b717c' : v > 0.12 ? '#464b56' : v > -0.12 ? '#2d3039' : '#1b1c22';
-  });
-  // ruff of pale feathers
-  for (let i = -8; i <= 8; i++) p.limb([[cx + i * 1.6, 50], [cx + i * 3.6, 58 + Math.abs(i) * 0.4], [cx + i * 4.4, 68 - Math.abs(i) * 1.1]], 2.5, 0.7, i & 1 ? '#9c9684' : '#c8bfa4');
-  // crown of driven nails
-  for (let i = -4; i <= 4; i++) { p.limb([[cx + i * 3.6, 30], [cx + i * 6.2, 12 + Math.abs(i) * 3.4]], 1.4, 0.7, '#5b5550'); p.limb([[cx + i * 6.2 - 2, 12 + Math.abs(i) * 3.4], [cx + i * 6.2 + 2, 12 + Math.abs(i) * 3.4]], 1, 1, '#9a917c'); }
-  // long bone mask with a cruel beak and wept-black cheeks
-  p.poly([[cx - 14, 30], [cx - 9, 25], [cx + 9, 25], [cx + 14, 30], [cx + 13, 44], [cx + 6, 54], [cx + 1, 72], [cx - 1, 72], [cx - 6, 54], [cx - 13, 44]], (x, y) => {
-    const v = (cx - x) / 26 + 0.45 + (hash(x >> 1, y >> 1, 8) - 0.5) * 0.25 - Math.max(0, y - 50) / 60 + (bayer(x, y) - 0.5) * 0.2;
-    return v > 0.62 ? '#ece2c4' : v > 0.28 ? '#c9bd9b' : v > 0 ? '#988b6f' : '#6b5f4e'; });
-  p.limb([[cx, 48], [cx + 1, 60], [cx, 71]], 0.7, 0.6, '#5b4f3f');
+  for (const s of [-1, 1]) {
+    p.limb([[cx + s * 14, 98], [cx + s * 22, 110], [cx + s * 19, 122]], 2.6, 1.6, IRON[2]);
+    for (const d of [-6, -1, 4]) p.limb([[cx + s * 19, 121], [cx + s * 19 + d, 129], [cx + s * 19 + d * 0.7, 136]], 1.4, 0.5, WAX[2]);
+  }
+  p.area(0, 48, 116, 112, (x, y) => Math.abs(x - cx) < lerpTable([[48, 16], [60, 27], [78, 22], [92, 13], [104, 17], [112, 14]], y), halves(cx, 7, 31));
+  for (let y = 58; y < 112; y += 9) { const h = lerpTable([[48, 16], [60, 27], [78, 22], [92, 13], [104, 17], [112, 14]], y); rod(p, [[cx - h, y - 2], [cx, y + 4], [cx + h, y - 2]], 1.1); }
+  rod(p, [[cx, 60], [cx, 110]], 1.4);
+  // collar of blades
+  for (let i = -7; i <= 7; i++) p.poly([[cx + i * 2 - 2, 50], [cx + i * 2 + 2, 50], [cx + i * 5.2, 72 - Math.abs(i) * 2.2]], i & 1 ? IRON[2] : IRON[3]);
+  // half a broken window stands behind her head for a crown
+  p.area(14, 0, 102, 40, (x, y) => { const r = Math.hypot(x - cx, y - 38); return y < 36 && r < 36 && r > 17 && !(x > cx + 16 && y < 14 + (x - cx - 16) * 0.5); }, halves(cx, 7, 17, PANE));
+  for (let i = -4; i <= 4; i++) { const a = -Math.PI / 2 + i * 0.36, r = i > 1 && i < 4 ? 27 : 40; rod(p, [[cx + Math.cos(a) * 15, 38 + Math.sin(a) * 15], [cx + Math.cos(a) * r, 38 + Math.sin(a) * r]], 1, 0.4); }
+  // long mask narrowing to a beak
+  p.poly([[cx - 14, 31], [cx - 9, 23], [cx + 9, 23], [cx + 14, 31], [cx + 13, 44], [cx + 6, 55], [cx + 1, 73], [cx - 1, 73], [cx - 6, 55], [cx - 13, 44]], wax(cx, 26, 23, 50));
+  p.limb([[cx, 48], [cx + 1, 60], [cx, 71]], 0.7, 0.6, WAX[0]);
+  rod(p, [[cx - 13, 29], [cx, 26], [cx + 13, 29]], 1.1);
   for (const s of [-1, 1]) {
     p.poly([[cx + s * 3, 38], [cx + s * 11, 33], [cx + s * 12, 40], [cx + s * 6, 43]], INK);
-    p.limb([[cx + s * 7, 42], [cx + s * 7.6, 50], [cx + s * 5, 58]], 1, 0.5, '#1d181a');
-    p.set(cx + s * 5, 47, '#6b5f4e');
+    const G = GLOW[s < 0 ? 0 : 1]; p.limb([[cx + s * 7.5, 43], [cx + s * 7, 50], [cx + s * 4.5, 58]], 1.2, 0.5, G[2]); p.limb([[cx + s * 7.5, 43], [cx + s * 7, 49]], 0.6, 0.5, G[1]);
   }
-  p.rim('#8d939c', -1, 0);
+  p.rim(IRON[3], -1, 0);
   return sprite(p.outline(INK));
 }
-function matriarchWing(lift) {
-  const p = new Px(178, 170);
-  wing(p, 8, 84, 158, lift, 78, ['#14151a', '#23262e', '#363b46', '#6d7684'], 19);
-  p.rim('#7d858f', 0, -1);
+// One wing of long leaded feathers, reaching right. lift > 0 raises it.
+function matriarchWing(el, lift) {
+  const p = new Px(178, 170), ax = 8, ay = 84, span = 158, n = 15;
+  const arm = q => [ax + span * q, ay - Math.sin(q * 2.2) * span * 0.2 - lift * q * q + (q > 0.75 ? (q - 0.75) * span * 0.5 : 0)];
+  for (let i = n; i >= 0; i--) {
+    const q = 0.05 + i / n * 0.95, [x, y] = arm(q), L = 78 * (0.45 + 0.55 * Math.sin(Math.min(1, q * 1.15) * Math.PI * 0.62)) * (0.9 + hash(i, 3) * 0.2);
+    const a = Math.PI / 2 - q * 0.85 + lift * 0.004, c = Math.cos(a), s = Math.sin(a), at = (d, w) => [x + c * d - s * w, y + s * d + c * w];
+    p.poly([at(-2, -5), at(-2, 5), at(L * 0.78, 4.6), at(L, 0), at(L * 0.78, -4.6)], (px, py) => {
+      const d = (px - x) * c + (py - y) * s, w = (py - y) * c - (px - x) * s, cell = Math.floor(d / 13 + i * 0.4);
+      if (((d / 13 + i * 0.4) % 1 + 1) % 1 < 0.09) return INK;
+      return DIM[el][Math.min(3, Math.floor(hash(i, cell, 4) * 2.4) + (w > 0 ? 1 : 0))];
+    });
+    p.limb([at(0, -5), at(L * 0.78, -4.8), at(L, 0)], 0.6, 0.4, INK); p.limb([at(0, 0), at(L * 0.95, 0)], 0.5, 0.4, IRON[2]);
+  }
+  rod(p, [0, 0.25, 0.5, 0.75, 1].map(arm), 4, 1.4);
+  p.rim(IRON[3], 0, -1);
   return sprite(p.outline(INK));
 }
 
@@ -192,7 +176,7 @@ export function drawLightning(g, o, calm = false) {
 export function buildSky() {
   const A = {
     harpy: CHOIR.harpy(), wisp: CHOIR.wisp(), wyvern: CHOIR.wyvern(),
-    body: matriarchBody(), wing: [46, 18, -14, -34].map(matriarchWing),
+    body: matriarchBody(), wing: [0, 1].map(el => [46, 18, -14, -34].map(q => matriarchWing(el, q))),
     cloud: [cloudSprite(1), cloudSprite(4)],
     layers: [
       { speed: 0.18, img: clouds(960, ['#121417', '#181b1e', '#1f2325', '#282c2c', '#33362f'], 3, 0) },
@@ -211,11 +195,11 @@ export function buildSky() {
   };
   const matriarch = (g, x, y, t, flash, fold) => {
     const f = [0, 1, 2, 3, 2, 1][Math.floor(t / 8) % 6];
-    for (const s of [-1, 1]) bossWing(g, A.wing[f], flash, x, y + 6, s, fold);
+    for (const s of [-1, 1]) bossWing(g, A.wing[s < 0 ? 0 : 1][f], flash, x, y + 6, s, fold);
     // hair torn upward by the wind
     for (let i = -6; i <= 6; i++) {
       let px = x + i * 1.8, py = y - 14;
-      g.fillStyle = i & 1 ? '#3b3037' : '#574850';
+      g.fillStyle = i & 1 ? '#2d2a35' : '#5b4a52';
       for (let k = 0; k < 16; k++) { px += i * 0.16 + Math.sin(t * 0.1 - k * 0.45 + i) * 1.1; py -= 2; g.fillRect(Math.round(px), Math.round(py), k < 9 ? 2 : 1, 2); }
     }
     put(g, A.body, flash, x - MCX, y - MCY);

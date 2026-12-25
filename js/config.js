@@ -1,7 +1,7 @@
 // Every balance value lives here. Speeds are pixels per tick, times are ticks
 // (60 ticks = 1 second) unless a name says otherwise.
 
-export const VERSION = '1.3.0';
+export const VERSION = '1.4.0';
 
 export const FIRE = 0;
 export const ICE = 1;

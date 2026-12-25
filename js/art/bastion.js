@@ -1,6 +1,6 @@
 import { CFG, FIRE, ICE } from '../config.js';
 import { Px, sprite, makeCanvas, bayer, hash, lerpTable } from './pixel.js';
-import { CHOIR } from './choir.js';
+import { CHOIR, PANE, DIM, IRON, WAX, glass, iron, rod, halves, rose, wax } from './choir.js';
 
 const { w: W, h: H } = CFG.view;
 const TAU = Math.PI * 2;
@@ -79,63 +79,68 @@ function drawWall(g, o) {
 
 function body() {
   const w = 280, h = 230, p = new Px(w, h), cx = w / 2;
-  const S = ['#141416', '#2c2e30', '#3d3f3e', '#535349'];
-  const tone = (x, y, seed, l = 0) => S[brick(x, y, 24, 12, seed, l - Math.abs(x - cx) / 420 - y / 700)];
-  // torso, crumbling away below the ribs
-  p.area(0, 40, w, h, (x, y) => Math.abs(x - cx) < lerpTable([[40, 84], [90, 80], [130, 62], [170, 44], [205, 20], [225, 4]], y) + (hash(x >> 3, y >> 3, 2) - 0.5) * 16, (x, y) => tone(x, y, 17));
-  // shoulders are two broken watchtowers
-  for (const s of [-1, 1]) {
-    const tx = cx + s * 94;
-    p.area(tx - 40, 6, tx + 40, 124, (x, y) => {
-      const u = Math.abs(x - tx), broken = s > 0 && y < 30 + Math.sin(x * 0.4) * 6 + (x - tx) * 0.5;
-      if (y < 26) return !broken && u < 37 && (y > 16 || Math.floor((x - tx + 40) / 10) % 2 === 0);
-      return !broken && u < 31 + (y > 108 ? -(y - 108) * 0.9 : 0);
-    }, (x, y) => y > 24 && y < 28 ? S[3] : tone(x, y, 23 + s, (tx - x) / 90));
-    for (const wy of [50, 82]) p.poly([[tx - 3, wy], [tx, wy - 6], [tx + 3, wy], [tx + 3, wy + 13], [tx - 3, wy + 13]], INK);
-  }
-  // breastplate arch with a rusted portcullis, water behind it
-  p.area(cx - 32, 92, cx + 32, 178, (x, y) => Math.abs(x - cx) < 28 && (y > 118 || (x - cx) ** 2 + (y - 118) ** 2 < 784) && y < 170 - Math.abs(x - cx) * 0.5, (x, y) => {
-    if ((x - cx + 100) % 10 < 2 || y % 14 < 2) return hash(x >> 1, y >> 1) > 0.6 ? '#6a3a28' : '#4a3a30';
-    return bayer(x, y) < (y - 110) / 90 ? '#16262b' : '#0b1013';
+  const half = y => lerpTable([[40, 84], [90, 80], [130, 62], [170, 44], [205, 20], [225, 4]], y);
+  const pane = halves(cx, 10, 41), S = ['#131218', '#211f28', '#2f2c38', '#474252'];
+  const stone = (x, y) => S[Math.min(3, brick(x, y, 16, 9, 17, -Math.abs(x - cx) / 420))];
+  // a church front with nothing behind it, hanging in shards below
+  p.area(0, 40, w, h, (x, y) => Math.abs(x - cx) < half(y) && (y < 176 || (x + Math.floor(y / 9) * 5) % 17 > (y - 176) / 4), (x, y) => {
+    const u = ((x - cx) % 20 + 20) % 20, arch = 62 + Math.abs(u - 10) * 1.2;
+    if (y > 150) return pane(x, y);
+    return y > arch && y < 142 && u > 3 && u < 17 ? pane(x, y) : stone(x, y);
   });
-  for (let i = 0; i < 26; i++) {                               // weed and moss
-    const x = cx - 120 + hash(i, 5) * 240, y = 30 + hash(i, 6) * 100;
-    if (p.get(Math.floor(x), Math.floor(y))) p.limb([[x, y], [x + 1, y + 8 + hash(i, 7) * 16]], 1.6, 0.6, i % 3 ? '#38402c' : '#4c5638');
+  for (let i = -3; i <= 3; i++) { const x = cx + i * 20; rod(p, [[x, 46], [x, lerpTable([[0, 196], [3, 140]], Math.abs(i))]], 1.5, 0.8); }
+  for (const y of [58, 144]) rod(p, [[cx - half(y), y], [cx + half(y), y]], 1.6);
+  // shoulders are two spires, one snapped
+  for (const s of [-1, 1]) {
+    const tx = cx + s * 94, snap = (x, y) => s > 0 && y < 30 + Math.sin(x * 0.7) * 5 + (x - tx) * 0.5;
+    p.area(tx - 40, 0, tx + 40, 128, (x, y) => !snap(x, y) && Math.abs(x - tx) < (y < 44 ? 3 + (y - 2) * 0.66 : 31 - Math.max(0, y - 104) * 1.1), stone);
+    p.poly([[tx, 54], [tx + 15, 74], [tx + 15, 104], [tx - 15, 104], [tx - 15, 74]], IRON[1]);
+    p.poly([[tx, 58], [tx + 12, 75], [tx + 12, 101], [tx - 12, 101], [tx - 12, 75]], glass(s < 0 ? FIRE : ICE, 8, 12, 0, 0, DIM));
+    rod(p, [[tx, 56], [tx, 103]], 1); rod(p, [[tx - 14, 82], [tx + 14, 82]], 0.8);
+    for (const e of [-1, 1]) { rod(p, [[tx + e * 30, 108], [tx + e * 30, 46]], 1.6, 1.2); if (s < 0) p.poly([[tx + e * 30 - 4, 46], [tx + e * 30 + 4, 46], [tx + e * 30, 24]], IRON[2]); }
+    for (let y = 10; y < 44; y += 8) for (const e of [-1, 1]) { const x = tx + e * (3 + (y - 2) * 0.66); if (!snap(x, y)) p.limb([[x, y], [x + e * 4, y - 3]], 1.2, 0.5, IRON[2]); }
   }
-  p.rim('#6f6e60', -1, 0); p.rim('#6f6e60', 0, -1);
+  rose(p, cx, 112, 27, DIM, 14);
+  p.rim(IRON[3], -1, 0); p.rim(IRON[3], 0, -1);
   return sprite(p.outline(INK));
 }
 
 const HX = 40, HY = 42;
 function head() {
   const p = new Px(80, 84), cx = HX;
-  const st = (x, y) => { const v = (cx - x) / 60 + hash(x >> 2, y >> 2, 12) * 0.5 + (hash(x, y) - 0.5) * 0.25 - (y - 40) / 130; return v > 0.5 ? '#bdb69f' : v > 0.18 ? '#8d8877' : v > -0.12 ? '#625f57' : '#403e3e'; };
-  // a keep for a helm: crenellated crown, slit visor, iron jaw
-  p.area(6, 0, 74, 80, (x, y) => {
-    const u = Math.abs(x - cx), chipped = x > 54 && y < 14 + (x - 54) * 0.6;
-    if (chipped) return false;
-    if (y < 10) return u < 27 && Math.floor((x + 3) / 9) % 2 === 0;
-    return u < lerpTable([[10, 27], [18, 27], [20, 24], [48, 25], [62, 20], [78, 11]], y);
-  }, st);
-  p.limb([[14, 19], [66, 19]], 1.4, 1.4, '#d4ccb2');
-  p.poly([[cx - 22, 30], [cx - 4, 34], [cx + 4, 34], [cx + 22, 30], [cx + 20, 45], [cx + 5, 50], [cx - 5, 50], [cx - 20, 45]], INK);
-  p.poly([[cx - 3, 26], [cx + 3, 26], [cx + 2, 64], [cx - 2, 64]], '#a49d88');
-  for (let i = -3; i <= 3; i++) p.limb([[cx + i * 4.4, 57], [cx + i * 3.6, 74 - Math.abs(i) * 1.5]], 0.9, 0.9, INK);
-  p.limb([[cx + 10, 11], [cx + 13, 20], [cx + 9, 28]], 0.9, 0.6, INK);
-  p.limb([[12, 50], [15, 62]], 2, 0.8, '#4c5638'); p.limb([[17, 22], [18, 32]], 1.6, 0.6, '#4c5638');
-  p.rim('#d9d1b6', -1, 0);
+  // mitre of iron and glass, cracked on one side
+  p.poly([[cx, 0], [cx + 20, 13], [cx + 28, 26], [cx + 26, 58], [cx + 15, 72], [cx - 15, 72], [cx - 26, 58], [cx - 28, 26], [cx - 20, 13]], iron(cx));
+  p.poly([[cx, 4], [cx + 15, 15], [cx + 19, 26], [cx - 19, 26], [cx - 15, 15]], halves(cx, 6, 9, PANE));
+  for (const s of [-1, 1]) {
+    rod(p, [[cx, 3], [cx + s * 17, 15], [cx + s * 22, 27]], 1);
+    p.poly([[cx + s * 25, 30], [cx + s * 37, 12], [cx + s * 34, 40], [cx + s * 26, 56]], IRON[2]); p.limb([[cx + s * 27, 34], [cx + s * 36, 15]], 0.7, 0.4, IRON[3]);
+  }
+  // the face: a great death mask, its eyes long since cut out
+  p.area(16, 24, 64, 84, (x, y) => Math.abs(x - cx) < lerpTable([[25, 18], [34, 21], [50, 20], [62, 15], [74, 10], [81, 5]], y), wax(cx, 26, 24, 60));
+  rod(p, [[cx - 21, 28], [cx, 25], [cx + 21, 28]], 1.5);
+  for (const s of [-1, 1]) {
+    p.poly([[cx + s * 4, 38], [cx + s * 18, 34], [cx + s * 19, 43], [cx + s * 8, 46]], INK);
+    p.limb([[cx + s * 4, 36], [cx + s * 19, 32]], 1.2, 0.8, WAX[0]);
+    const G = GLOW[s < 0 ? FIRE : ICE]; p.limb([[cx + s * 12, 46], [cx + s * 12, 62]], 1.5, 0.7, G[2]); p.limb([[cx + s * 12, 46], [cx + s * 12, 56]], 0.7, 0.5, G[1]);
+  }
+  p.poly([[cx - 1.6, 40], [cx + 1.6, 40], [cx + 3.4, 55], [cx - 3.4, 55]], (x) => x < cx ? WAX[3] : WAX[0]);
+  p.ell(cx, 66, 6, 7, INK); for (let i = -2; i <= 2; i++) p.limb([[cx + i * 2.6, 59], [cx + i * 2.6, 74]], 0.5, 0.5, IRON[3]);     // mouth barred shut
+  p.limb([[cx + 7, 26], [cx + 10, 33], [cx + 6, 37]], 0.7, 0.6, INK); p.limb([[cx + 14, 48], [cx + 17, 58]], 0.6, 0.5, INK);
+  for (let i = -3; i <= 3; i++) if (i) p.limb([[cx + i * 3, 76], [cx + i * 3, 79 + hash(i + 9) * 4]], 1.1, 0.5, WAX[1]);
+  p.rim(IRON[3], -1, 0);
   return sprite(p.outline(INK));
 }
 
 function fist() {
-  const p = new Px(56, 54);
-  const st = (x, y) => { const v = (28 - x) / 50 + hash(x >> 2, y >> 2, 31) * 0.55 - (y - 26) / 70; return v > 0.55 ? '#aaa38d' : v > 0.18 ? '#7a7568' : v > -0.1 ? '#55534d' : '#383737'; };
-  p.poly([[14, 0], [42, 0], [46, 16], [10, 16]], st);
-  p.poly([[8, 14], [48, 14], [51, 34], [44, 44], [12, 44], [5, 34]], st);
-  for (let i = 0; i < 4; i++) p.ell(12 + i * 10.6, 41, 5.6, 7.5, st);
-  for (let i = 1; i < 4; i++) p.limb([[6.6 + i * 10.6, 28], [6.6 + i * 10.6, 47]], 0.9, 0.9, INK);
-  p.limb([[9, 17], [47, 17]], 1.4, 1.4, '#4a3a30');
-  p.rim('#c4bca3', -1, 0);
+  const p = new Px(56, 54), cx = 28;
+  p.poly([[13, 0], [43, 0], [47, 16], [9, 16]], iron(cx)); rod(p, [[10, 14], [46, 14]], 1.6);
+  p.poly([[8, 17], [48, 17], [51, 34], [44, 46], [12, 46], [5, 34]], wax(cx, 40, 10, 44));
+  for (let i = 0; i < 4; i++) {                              // four folded wax fingers, ringed in iron
+    const x = 13 + i * 10;
+    p.limb([[x, 26], [x, 44]], 4.8, 4.2, wax(x + 2, 12, 20, 34)); rod(p, [[x - 4, 33], [x + 4, 33]], 1); p.limb([[x + 5, 24], [x + 5, 46]], 0.6, 0.6, INK);
+  }
+  p.ell(cx, 22, 6.5, 5, IRON[1]); p.ell(cx, 22, 4.8, 3.6, halves(cx, 4, 3, PANE));                    // relic set in the back of the hand
+  p.rim(WAX[3], -1, 0);
   return sprite(p.outline(INK));
 }
 
@@ -260,7 +265,7 @@ export function buildBastion() {
           const n = Math.ceil(Math.hypot(tx - hx, ty - hy) / 6);
           for (let k = 0; k < n; k++) {
             const q = k / n, sag = Math.sin(q * Math.PI) * 8;
-            g.fillStyle = k & 1 ? '#5c5547' : '#8a7f68';
+            g.fillStyle = k & 1 ? '#2d2a35' : '#8a8294';
             g.fillRect(Math.round(hx + (tx - hx) * q) - 1, Math.round(hy + 14 + (ty - hy - 14) * q + sag), 2, 4);
           }
         });
