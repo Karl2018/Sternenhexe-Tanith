@@ -1,5 +1,6 @@
 import { CFG, FIRE, ICE } from '../config.js';
 import { Px, sprite, makeCanvas, bayer, hash, lerpTable } from './pixel.js';
+import { CHOIR } from './choir.js';
 
 const { w: W, h: H } = CFG.view;
 const TAU = Math.PI * 2;
@@ -14,71 +15,6 @@ function brick(x, y, bw, bh, seed, light = 0) {
   if (u < 1 || v < 1) return 0;
   const tone = hash(col, row, seed) * 0.9 + (hash(x >> 1, y >> 1, seed) - 0.5) * 0.5 + (v < 2 ? 0.35 : 0) + (v > bh - 2 ? -0.3 : 0) + light;
   return tone > 0.85 ? 3 : tone > 0.4 ? 2 : 1;
-}
-
-/* ---------- hollow armour ---------- */
-
-function armour(el, swing) {
-  const p = new Px(64, 66), cx = 30;
-  const steel = (x, y) => { const v = (cx - x) / 26 + hash(x >> 1, y >> 2, 5) * 0.5 - (y - 30) / 90 + (bayer(x, y) - 0.5) * 0.3; return v > 0.5 ? '#a39c8b' : v > 0.12 ? '#6c6a65' : v > -0.25 ? '#46464a' : '#2b2a31'; };
-  const rust = (x, y) => hash(x >> 1, y >> 1, 9) > 0.8 ? '#6a3a28' : steel(x, y);
-  // rags where legs should be
-  for (let i = -3; i <= 3; i++) p.limb([[cx + i * 3, 40], [cx + i * 4, 52], [cx + i * 3.4 + 2, 58 + hash(i, 4) * 6]], 2.6, 0.6, i & 1 ? '#3b1c1c' : '#542726');
-  // greatsword, glowing with the coming element
-  const [hx, hy, tx, ty] = swing ? [46, 40, 20, 62] : [49, 34, 55, 4];
-  p.limb([[hx, hy], [tx, ty]], 3, 1.2, GLOW[el][2]);
-  p.limb([[hx, hy], [tx, ty]], 1.8, 0.7, GLOW[el][1]);
-  p.limb([[hx, hy], [(hx + tx) / 2, (hy + ty) / 2]], 0.7, 0.6, GLOW[el][0]);
-  p.limb(swing ? [[41, 36], [51, 43]] : [[43, 33], [55, 35]], 1.2, 1.2, '#a39c8b');
-  p.poly([[cx - 12, 22], [cx + 12, 22], [cx + 10, 34], [cx + 7, 43], [cx - 7, 43], [cx - 10, 34]], rust);          // cuirass
-  p.limb([[cx, 23], [cx, 42]], 0.7, 0.7, '#b9b09a');
-  p.poly([[cx - 4, 30], [cx + 3, 29], [cx + 1, 37], [cx - 2, 38]], INK);                                           // a hole, and nothing in it
-  p.limb([[cx - 11, 25], [cx - 17, 34], [cx - 12, 42]], 4, 3, steel);
-  p.limb([[cx + 11, 25], [cx + 16, 32], [hx, hy]], 4, 3, steel);
-  p.ell(cx - 13, 23, 7.5, 6, rust); p.ell(cx + 13, 23, 7.5, 6, rust);
-  for (const s of [-1, 1]) p.poly([[cx + s * 14, 18], [cx + s * 22, 10], [cx + s * 19, 21]], '#6c6a65');            // spiked shoulders
-  p.poly([[cx - 7, 8], [cx, 3], [cx + 7, 8], [cx + 7, 18], [cx + 3, 22], [cx - 3, 22], [cx - 7, 18]], steel);        // great helm
-  p.poly([[cx - 6, 12], [cx + 6, 12], [cx + 6, 14.5], [cx - 6, 14.5]], INK);
-  p.limb([[cx, 4], [cx, 21]], 0.7, 0.7, '#b9b09a');
-  p.set(cx - 4, 13, GLOW[el][1]); p.set(cx - 3, 13, GLOW[el][0]); p.set(cx + 3, 13, GLOW[el][0]); p.set(cx + 4, 13, GLOW[el][1]);
-  p.limb([[cx - 1, 3], [cx - 5, -1]], 1, 0.5, '#542726');
-  p.rim('#c9c0a8', -1, 0);
-  return sprite(p.outline(INK));
-}
-
-/* ---------- gargoyle ---------- */
-
-function gargoyle(el, f) {               // f: 0 perched, 1 and 2 flying
-  const p = new Px(48, 40), cx = 24, fly = f > 0;
-  const stone = (x, y) => { const v = (24 - x) / 40 + hash(x >> 1, y >> 1, 3) * 0.7 - (y - 18) / 60; return v > 0.62 ? '#9a978a' : v > 0.2 ? '#6b6b66' : v > -0.1 ? '#494b4b' : '#303235'; };
-  const up = f === 1 ? -9 : 7;
-  for (const s of [-1, 1]) {
-    if (fly) p.poly([[cx + s * 4, 14], [cx + s * 13, 13 + up], [cx + s * 23, 16 + up], [cx + s * 19, 21 + up * 0.5], [cx + s * 17, 19 + up * 0.4], [cx + s * 12, 25], [cx + s * 9, 21], [cx + s * 4, 25]], stone);
-    else p.poly([[cx + s * 4, 12], [cx + s * 9, 3], [cx + s * 14, 8], [cx + s * 13, 24], [cx + s * 9, 30], [cx + s * 6, 22]], stone);
-    p.limb([[cx + s * 5, 26], [cx + s * 9, 31], [cx + s * 6, 36]], 3, 1.6, stone);
-    p.limb([[cx + s * 4, 10], [cx + s * 8, 5], [cx + s * 7, 1]], 1.6, 0.6, '#9a978a');
-  }
-  p.ell(cx, 22, 7.5, 9, stone);
-  p.ell(cx, 13, 6.4, 5.8, stone);
-  p.poly([[cx - 4, 16], [cx + 4, 16], [cx, 21]], '#303235');
-  p.set(cx - 2, 18, '#d8cba8'); p.set(cx + 1, 18, '#d8cba8');
-  if (fly) for (const s of [-1, 1]) { p.ell(cx + s * 3, 12.5, 1.6, 1.3, GLOW[el][1]); p.set(cx + s * 3 - 0.5, 12, GLOW[el][0]); }
-  p.limb([[cx - 2, 18], [cx + 1, 22], [cx - 2, 26], [cx + 1, 30]], fly ? 1.1 : 0.6, 0.5, GLOW[el][fly ? 1 : 2]);     // the crack it opens along
-  p.rim('#b7b3a2', -1, 0);
-  return sprite(p.outline(INK));
-}
-
-function turret(el) {
-  const p = new Px(28, 26), cx = 14;
-  p.poly([[4, 0], [24, 0], [22, 7], [6, 7]], '#4a443c');
-  p.ell(cx, 12, 9.5, 9.5, (x, y) => (14 - x) / 18 + hash(x >> 1, y >> 1) * 0.4 - (y - 12) / 30 > 0.2 ? '#8f8672' : '#5a5348');
-  // a bronze face with something burning in its mouth
-  p.limb([[7, 9], [12, 10.5]], 1.2, 0.8, INK); p.limb([[21, 9], [16, 10.5]], 1.2, 0.8, INK);
-  if (el === FIRE) p.ell(cx, 16, 4.6, 5, INK); else p.poly([[14, 10], [19, 16], [14, 22], [9, 16]], INK);
-  if (el === FIRE) { p.ell(cx, 16.5, 3.2, 3.6, GLOW[0][1]); p.ell(cx, 17, 1.6, 2, GLOW[0][0]); }
-  else p.poly([[14, 12], [17.4, 16], [14, 20.4], [10.6, 16]], x => x < 14 ? GLOW[1][0] : GLOW[1][1]);
-  p.rim('#b9ac8c', -1, 0);
-  return sprite(p.outline(INK));
 }
 
 /* ---------- walls ---------- */
@@ -188,7 +124,7 @@ function head() {
   p.limb([[cx + 10, 11], [cx + 13, 20], [cx + 9, 28]], 0.9, 0.6, INK);
   p.limb([[12, 50], [15, 62]], 2, 0.8, '#4c5638'); p.limb([[17, 22], [18, 32]], 1.6, 0.6, '#4c5638');
   p.rim('#d9d1b6', -1, 0);
-  return sprite(p.outline(INK), '#cbb9dc');
+  return sprite(p.outline(INK));
 }
 
 function fist() {
@@ -200,7 +136,7 @@ function fist() {
   for (let i = 1; i < 4; i++) p.limb([[6.6 + i * 10.6, 28], [6.6 + i * 10.6, 47]], 0.9, 0.9, INK);
   p.limb([[9, 17], [47, 17]], 1.4, 1.4, '#4a3a30');
   p.rim('#c4bca3', -1, 0);
-  return sprite(p.outline(INK), '#cbb9dc');
+  return sprite(p.outline(INK));
 }
 
 /* ---------- scenery: climbing inside a drowned keep ---------- */
@@ -277,9 +213,7 @@ function sides() {
 
 export function buildBastion() {
   const A = {
-    armour: [FIRE, ICE].map(el => [armour(el, false), armour(el, true)]),
-    gargoyle: [FIRE, ICE].map(el => [0, 1, 2].map(f => gargoyle(el, f))),
-    turret: [turret(FIRE), turret(ICE)],
+    armour: CHOIR.armour(), gargoyle: CHOIR.gargoyle(), turret: CHOIR.turret(),
     body: body(), head: head(), fist: fist(),
     layers: [{ speed: 0.3, img: far() }, { speed: 0.68, img: columns() }, { speed: CFG.scroll, img: sides() }],
   };

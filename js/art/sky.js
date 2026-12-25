@@ -1,12 +1,12 @@
-import { CFG, FIRE, ICE } from '../config.js';
+import { CFG } from '../config.js';
 import { Px, sprite, makeCanvas, bayer, hash, lerpTable } from './pixel.js';
+import { CHOIR } from './choir.js';
 
 const { w: W, h: H } = CFG.view;
-const TAU = Math.PI * 2;
 const GLOW = [['#ffc247', '#ff7417', '#7a2408'], ['#f2fcff', '#8fd2ff', '#2b5f8f']];
 const INK = '#08060a';
 
-/* ---------- feathered wing, shared by harpies and their mother ---------- */
+/* ---------- feathered wing, for the mother of storms ---------- */
 
 // Shoulder at (ax, ay), reaching right. lift > 0 raises the wing.
 function wing(p, ax, ay, span, lift, len, pal, n) {
@@ -33,61 +33,6 @@ function wings(p, cx, y, span, lift, len, pal, n) {
 }
 
 const PLUME = ['#17181d', '#272a32', '#393e48', '#626a76'];
-
-function harpy(el, f) {
-  const p = new Px(76, 58), cx = 38;
-  if (f === 3) {                                         // folded, falling
-    for (const s of [-1, 1]) for (let i = 0; i < 6; i++) p.limb([[cx + s * (4 + i), 16 + i * 2], [cx + s * (8 + i * 0.6), 30], [cx + s * 3, 52 - i * 3]], 2.4, 0.6, PLUME[i % 3]);
-  } else wings(p, cx, 22, 33, [15, 3, -9][f], 22, PLUME, 9);
-  p.poly([[cx - 6, 16], [cx + 6, 16], [cx + 7, 27], [cx + 3, 40], [cx, 46], [cx - 3, 40], [cx - 7, 27]], (x, y) => {
-    const v = (cx - x) / 16 + hash(x >> 1, y >> 1, 4) * 0.7; return v > 0.62 ? '#5d5a58' : v > 0.2 ? '#3d3b3f' : '#26252b'; });
-  for (const s of [-1, 1]) {
-    p.limb([[cx + s * 3, 40], [cx + s * 6, 47], [cx + s * 5, 52]], 1.2, 0.9, '#a08c62');
-    for (const d of [-2, 0, 2]) p.limb([[cx + s * 5, 51], [cx + s * 5 + d, 55]], 0.7, 0.4, '#d8cba8');
-  }
-  for (let i = -3; i <= 3; i++) p.limb([[cx + i * 1.4, 9], [cx + i * 3 + 1, 3 + Math.abs(i)], [cx + i * 4 + 3, 0 + Math.abs(i) * 2]], 1.4, 0.5, i & 1 ? '#2a2025' : '#46343a');
-  p.ell(cx, 12, 5, 5.6, '#cbbf9e');                      // bone mask with a hooked beak
-  p.poly([[cx - 2.6, 13], [cx + 2.6, 13], [cx + 0.6, 21], [cx - 0.6, 21]], '#94815a');
-  for (const s of [-1, 1]) { p.ell(cx + s * 2.6, 11, 1.7, 1.5, INK); p.set(cx + s * 2.6 - 0.5, 11, GLOW[el][1]); }
-  p.ell(cx, 28, 2.2, 3.2, GLOW[el][2]); p.ell(cx, 28, 1.3, 2.1, GLOW[el][1]);
-  p.rim('#7d838c', -1, 0);
-  return sprite(p.outline(INK));
-}
-
-function wisp(el, f) {
-  const p = new Px(32, 32), a = f / 4 * TAU;
-  for (let i = 0; i < 5; i++) {
-    const b = a / 5 * 2 + i / 5 * TAU, r = 10 + hash(i, f) * 4;
-    p.limb([[16 + Math.cos(b) * 5, 16 + Math.sin(b) * 5], [16 + Math.cos(b + 0.4) * 8, 16 + Math.sin(b + 0.4) * 8], [16 + Math.cos(b + 0.1) * r, 16 + Math.sin(b + 0.1) * r]], 0.9, 0.5, '#8a8f86');
-  }
-  p.ell(16, 16, 7, 7, '#30343a'); p.ell(15.4, 15.4, 5.6, 5.6, '#4c5258');
-  if (el === FIRE) { p.ell(16, 17, 3, 3.4, GLOW[0][1]); p.poly([[13.5, 16], [18.5, 16], [16 + Math.sin(a), 10]], GLOW[0][1]); p.ell(16, 18, 1.4, 1.6, GLOW[0][0]); }
-  else p.poly([[16, 10.5], [19.4, 16], [16, 21.5], [12.6, 16]], x => x < 16 ? GLOW[1][0] : GLOW[1][1]);
-  return sprite(p.outline(INK));
-}
-
-// Side view, flying right.
-function wyvern(f) {
-  const p = new Px(120, 92), lift = [-26, -6, 18, -4][f], B = ['#4d463c', '#8d8069', '#c4b793', '#e4dab8'];
-  const spine = []; for (let i = 0; i <= 10; i++) { const k = i / 10; spine.push([6 + k * 86, 48 + Math.sin(k * 5 + 0.6) * 5 * (1 - k * 0.5) - k * 2]); }
-  // tattered membrane, then the bones that hold it
-  const root = [66, 44], wrist = [50, 30 + lift], tips = [[10, 30 + lift * 1.5], [22, 52 + lift * 0.8], [38, 62 + lift * 0.4]];
-  p.poly([root, wrist, tips[0], [19, 42 + lift], tips[1], [32, 52 + lift * 0.5], tips[2], [50, 52]], (x, y) => hash(x >> 2, y >> 2, 6) > 0.86 ? null : bayer(x, y) > 0.55 ? '#3a2526' : '#2a1b1e');
-  p.limb([root, wrist], 2.4, 1.8, B[2]);
-  for (const t of tips) p.limb([wrist, [(wrist[0] + t[0]) / 2, (wrist[1] + t[1]) / 2 - 3], t], 1.5, 0.6, B[1]);
-  p.limb([root, wrist], 0.8, 0.6, B[3]);
-  p.limb(spine, 1.2, 3.2, B[1]);
-  spine.forEach(([x, y], i) => { p.ell(x, y, 1.6 + i * 0.22, 1.8 + i * 0.22, B[2]); p.set(x - 1, y - 2, B[3]); if (i > 1 && i < 9) p.limb([[x, y - 2], [x - 2, y - 6]], 0.8, 0.4, B[1]); });
-  for (let i = 0; i < 6; i++) { const x = 48 + i * 6; p.limb([[x, 46], [x + 3, 54], [x - 1, 61 - Math.abs(i - 2) * 2]], 1.1, 0.7, i & 1 ? B[1] : B[2]); }
-  p.limb([[58, 56], [54, 66], [60, 70]], 1.4, 0.8, B[1]);
-  // skull
-  p.poly([[88, 38], [98, 34], [106, 38], [117, 44], [116, 48], [104, 49], [94, 50], [88, 46]], (x, y) => y < 40 ? B[3] : y < 46 ? B[2] : B[1]);
-  p.poly([[94, 51], [106, 52], [114, 55], [104, 57], [94, 55]], B[1]);
-  for (let i = 0; i < 5; i++) { p.set(101 + i * 3, 49, B[3]); p.set(101 + i * 3, 50, B[3]); }
-  p.ell(99, 41, 2.6, 2.2, INK); p.set(99, 41, '#f6f2c8');
-  p.limb([[90, 37], [82, 30], [76, 29]], 1.7, 0.6, B[2]); p.limb([[92, 36], [87, 28]], 1.3, 0.5, B[1]);
-  return p.outline(INK);
-}
 
 /* ---------- Windsbraut ---------- */
 
@@ -120,13 +65,13 @@ function matriarchBody() {
     p.set(cx + s * 5, 47, '#6b5f4e');
   }
   p.rim('#8d939c', -1, 0);
-  return sprite(p.outline(INK), '#cbb9dc');
+  return sprite(p.outline(INK));
 }
 function matriarchWing(lift) {
   const p = new Px(178, 170);
   wing(p, 8, 84, 158, lift, 78, ['#14151a', '#23262e', '#363b46', '#6d7684'], 19);
   p.rim('#7d858f', 0, -1);
-  return sprite(p.outline(INK), '#cbb9dc');
+  return sprite(p.outline(INK));
 }
 
 function cloudSprite(seed) {
@@ -246,9 +191,7 @@ export function drawLightning(g, o, calm = false) {
 
 export function buildSky() {
   const A = {
-    harpy: [FIRE, ICE].map(el => [0, 1, 2, 3].map(f => harpy(el, f))),
-    wisp: [FIRE, ICE].map(el => [0, 1, 2, 3].map(f => wisp(el, f))),
-    wyvern: [0, 1, 2, 3].map(f => { const p = wyvern(f); return [sprite(p), sprite(p.mirror())]; }),
+    harpy: CHOIR.harpy(), wisp: CHOIR.wisp(), wyvern: CHOIR.wyvern(),
     body: matriarchBody(), wing: [46, 18, -14, -34].map(matriarchWing),
     cloud: [cloudSprite(1), cloudSprite(4)],
     layers: [
@@ -313,8 +256,8 @@ export function buildSky() {
         if (e.tell) r.tell(g, e.x, e.y, e.tell);
       },
       wyvern(g, e, r) {
-        const s = A.wyvern[Math.floor(e.t / 10) % 4][e.dir > 0 ? 0 : 1];
-        put(g, s, e.flash && e.t % 4 < 2, e.x - (e.dir > 0 ? 66 : 54), e.y - 46);
+        const s = A.wyvern[e.now ?? e.el][Math.floor(e.t / 10) % 4][e.dir > 0 ? 0 : 1];
+        put(g, s, e.flash, e.x - (e.dir > 0 ? 66 : 54), e.y - 46);
         if (e.tell) r.tell(g, e.mx + e.dir * 6, e.my, e.tell);
       },
       matriarch(g, e, r) {

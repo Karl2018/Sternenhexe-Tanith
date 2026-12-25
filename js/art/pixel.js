@@ -104,8 +104,18 @@ export class Px {
   }
 }
 
-// { img, flash } pair used by every enemy sprite
-export const sprite = (px, flash = '#d9c9f2') => ({ img: px.canvas(), flash: px.canvas(flash), w: px.w, h: px.h });
+// { img, flash } pair used by every enemy sprite. A hit lights the sprite up
+// but never blanks it out, so its shape and element stay readable under fire.
+const LIT = new Map();
+const lit = c => {
+  if (!LIT.has(c)) { const n = parseInt(c.slice(1), 16); LIT.set(c, `rgb(${[n >> 16, n >> 8 & 255, n & 255].map(v => Math.round(v + (235 - v) * 0.34)).join()})`); }
+  return LIT.get(c);
+};
+export function sprite(px) {
+  const f = new Px(px.w, px.h);
+  f.b = px.b.map(c => c && lit(c));
+  return { img: px.canvas(), flash: f.canvas(), w: px.w, h: px.h };
+}
 
 // Draws capsules straight to the screen in crisp squares. Used for branches
 // and antlers, which rotate too freely for pre-drawn frames.

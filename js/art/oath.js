@@ -122,7 +122,7 @@ function knight(f, pose = 'stand') {
   for (let i = -8; i <= 8; i += 2) p.set(cx + i, 17 + d + Math.abs(i) * 0.3, i % 4 ? '#8b8478' : '#4e4a46');  // chain bound about the helm
   for (const [x, h] of [[-5, 5], [0, 7], [5, 4]]) p.limb([[cx + x, 5 + d], [cx + x, 5 + d - h * 0.8]], 1.1, 0.9, '#a89c80');   // candle stubs
   p.rim('#6a6871', -1, 0);
-  return sprite(p.outline(INK), '#cbb9dc');
+  return sprite(p.outline(INK));
 }
 
 /* ---------- the summit where the dragon falls ---------- */

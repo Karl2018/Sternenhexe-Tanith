@@ -1,6 +1,7 @@
 import { CFG, VERSION, FIRE } from './config.js';
 import { text } from './font.js';
 import { STAGES } from './stages.js';
+import { drawSigil } from './art/sigil.js';
 import { weakness } from './enemies.js';
 
 const { w: W, h: H } = CFG.view;
@@ -117,9 +118,10 @@ export const setDevice = d => { how = HOW[d]; };
 export function drawTitle(g, t, small = false) {
   dim(g, 0.55);
   if (small) return;
-  text(g, 'STERNENHEXE', W / 2, 78, BONE, 0.5, 3);
-  text(g, 'TANITH', W / 2, 110, VIOLET, 0.5, 5);
-  text(g, 'TAKE FIRE WITH FIRE, ICE WITH ICE.', W / 2, 166, DIM, 0.5);
+  drawSigil(g, W / 2, 56, t);
+  text(g, 'STERNENHEXE', W / 2, 118, BONE, 0.5, 3);
+  text(g, 'TANITH', W / 2, 148, VIOLET, 0.5, 5);
+  text(g, 'TAKE FIRE WITH FIRE, ICE WITH ICE.', W / 2, 197, DIM, 0.5);
   text(g, `V${VERSION}`, W - 8, H - 14, DIM, 1);
 }
 export const drawBest = (g, label, score) => { if (score) text(g, `BEST ON ${label}  ${score}`, W / 2, 424, DIM, 0.5); };

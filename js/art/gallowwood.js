@@ -1,88 +1,11 @@
 import { CFG, FIRE, ICE } from '../config.js';
 import { Px, sprite, makeCanvas, bayer, hash, lerpTable, stampSegs } from './pixel.js';
+import { CHOIR } from './choir.js';
 import { antler } from '../bosses/stag.js';
 
 const { w: W, h: H } = CFG.view;
 const TAU = Math.PI * 2;
 export const GLOW = [['#ffc247', '#ff7417', '#7a2408'], ['#f2fcff', '#8fd2ff', '#2b5f8f']];
-
-/* ---------- crow ---------- */
-
-function crow(f, el) {
-  const p = new Px(30, 20), cx = 15, lift = [-6, -1, 5][f];
-  for (const s of [-1, 1]) {
-    p.poly([[cx + s * 1, 7], [cx + s * 7, 6 + lift * 0.6], [cx + s * 14, 8 + lift], [cx + s * 11, 11 + lift * 0.8], [cx + s * 10, 10 + lift * 0.6],
-      [cx + s * 8, 13 + lift * 0.4], [cx + s * 6, 11], [cx + s * 4, 14], [cx + s * 1, 13]], '#2c2830');
-    p.limb([[cx + s * 2, 7.5], [cx + s * 7, 6.8 + lift * 0.6], [cx + s * 13, 8.4 + lift]], 0.9, 0.5, '#6d6673');
-  }
-  p.ell(cx, 10, 3, 6, '#3a3540');
-  p.poly([[cx - 2, 3], [cx - 4, 0], [cx, 2], [cx + 4, 0], [cx + 2, 3]], '#2c2830');
-  p.ell(cx, 15, 2.4, 2.4, '#4c4652');
-  p.poly([[cx - 1.4, 17], [cx + 1.4, 17], [cx, 20]], '#b5a88c');
-  const eye = el === null ? '#c23b32' : GLOW[el][0];
-  p.set(cx - 2, 15, eye); p.set(cx + 1, 15, eye);
-  if (el !== null) { p.ell(cx, 9.5, 1.9, 2.4, GLOW[el][1]); p.set(cx - 0.5, 9, GLOW[el][0]); }
-  return sprite(p.outline('#08060a'));
-}
-
-/* ---------- husk: a bark-wrapped bundle with something alight inside ---------- */
-
-function husk(el) {
-  const p = new Px(34, 56), cx = 17;
-  const half = y => lerpTable([[0, 1], [6, 2], [9, 5.5], [15, 6], [18, 5], [23, 10], [32, 11], [42, 7], [50, 3], [55, 1]], y);
-  for (const [s, y0, y1] of [[-1, 40, 55], [1, 43, 54], [-1, 34, 47], [1, 36, 49]])
-    p.limb([[cx + s * 4, y0], [cx + s * 8, y0 + 6], [cx + s * 6, y1]], 1.2, 0.5, '#3a302a');
-  p.area(0, 4, 34, 55, (x, y) => Math.abs(x - cx - Math.sin(y * 0.2) * 0.8) < half(y) + hash(x, y) * 0.8, (x, y) => {
-    const k = (x - cx) / half(y), wrap = (y * 1.3 + x * 0.55 + Math.sin(y * 0.5) * 2) % 7;
-    if (wrap < 1.2) return '#16110f';
-    const lit = -k * 0.8 + hash(x >> 1, y >> 2, 3) * 0.7 - 0.1;
-    return lit > 0.55 ? '#93836a' : lit > 0.1 ? '#695b4b' : lit > -0.35 ? '#463b33' : '#2c2521';
-  });
-  // slumped, faceless head and the noose of root it hangs by
-  p.limb([[cx - 4, 17.5], [cx, 19], [cx + 4, 17.5]], 1.2, 1.2, '#a89572');
-  p.limb([[cx, 0], [cx, 8]], 1, 1, '#a89572');
-  p.ell(cx - 1.5, 13, 1.1, 1.8, '#0a0708'); p.ell(cx + 2.5, 13.5, 1, 1.7, '#0a0708');
-  // hollow chest
-  p.ell(cx, 29, 5.6, 7, '#0a0708');
-  p.ell(cx, 30, 3.6, 4.6, GLOW[el][2]); p.ell(cx, 31, 2, 2.8, GLOW[el][1]);
-  for (const y of [25, 29, 33]) p.limb([[cx - 5.5, y - 1], [cx, y + 0.5], [cx + 5.5, y - 1]], 0.7, 0.7, '#5a4d40');
-  return sprite(p.outline('#08060a'));
-}
-
-/* ---------- wraith: hooded, carrying a lantern ---------- */
-
-function wraith(f) {
-  const p = new Px(52, 66), cx = 24, w = f / 4 * TAU;
-  const half = y => lerpTable([[2, 1], [6, 6], [14, 9], [20, 10], [24, 15], [36, 15], [60, 19]], y);
-  const hem = x => 50 + Math.sin(x * 0.55 + w) * 3 + (Math.floor(x / 4) % 2 ? 9 : 0) - Math.abs(x - cx) * 0.25;
-  p.area(0, 2, 52, 65, (x, y) => {
-    const s = Math.sin(y * 0.13 + w) * Math.max(0, y - 26) * 0.09;
-    return Math.abs(x - cx - s) < half(y) && y < hem(x);
-  }, (x, y) => {
-    const k = (x - cx) / half(y), fold = Math.sin(x * 0.75 + Math.sin(y * 0.11 + w) * 1.6);
-    const lit = fold * 0.6 - k * 0.5 - (y > 44 ? (y - 44) * 0.05 : 0) + bayer(x, y) * 0.4 - 0.2;
-    return lit > 0.45 ? '#7d8a7e' : lit > 0 ? '#535f57' : lit > -0.45 ? '#343d39' : '#1f2524';
-  });
-  p.ell(cx, 14, 6, 7.5, '#070607');                      // empty hood
-  p.limb([[cx - 6.5, 8], [cx - 7.5, 15], [cx - 5, 22]], 1, 1, '#8f9c8d');
-  p.set(cx - 3, 14, '#e9e2c4'); p.set(cx + 2, 14, '#e9e2c4'); p.set(cx - 3, 15, '#8a8468'); p.set(cx + 2, 15, '#8a8468');
-  p.limb([[cx + 9, 26], [cx + 15, 23], [cx + 19, 20]], 3.4, 2.4, '#465049');   // sleeve
-  p.limb([[cx + 18, 20], [cx + 22, 18.5]], 1.2, 1, '#cfc3a4');               // bone hand
-  p.set(cx + 23, 20, '#cfc3a4'); p.set(cx + 21, 21, '#cfc3a4');
-  return sprite(p.outline('#08060a'));
-}
-
-function lantern(el) {
-  const p = new Px(16, 22);
-  p.limb([[8, 0], [8, 4]], 0.7, 0.7, '#8d8069');
-  p.poly([[8, 3], [13, 8], [3, 8]], '#5b5044');
-  p.poly([[3, 8], [13, 8], [12, 18], [4, 18]], GLOW[el][2]);
-  if (el === FIRE) { p.ell(8, 14, 2.8, 3.6, GLOW[0][1]); p.ell(8, 11.5, 1.4, 3, GLOW[0][1]); p.ell(8, 15, 1.4, 2, GLOW[0][0]); }
-  else p.poly([[8, 8.5], [10.8, 13], [8, 17.6], [5.2, 13]], (x) => x < 8 ? GLOW[1][0] : GLOW[1][1]);
-  p.limb([[4, 8], [4.5, 18]], 0.7, 0.7, '#8d8069'); p.limb([[12, 8], [11.5, 18]], 0.7, 0.7, '#5b5044');
-  p.poly([[3, 18], [13, 18], [11, 21], [5, 21]], '#5b5044');
-  return sprite(p.outline('#08060a'));
-}
 
 /* ---------- Hollowhorn ---------- */
 
@@ -116,7 +39,7 @@ function stagHead() {
   p.limb([[cx - 6, 24], [cx - 12, 22]], 0.6, 0.5, '#2a211d');
   for (let i = -4; i <= 4; i++) p.poly([[cx + i * 2.6 - 1.2, 108], [cx + i * 2.6 + 1.2, 108], [cx + i * 2.6, 114 - Math.abs(i) * 0.6]], '#d8cba8');
   p.rim('#f1e7c8', -1, 0);
-  return sprite(p.outline('#08060a'), '#cbb9dc');
+  return sprite(p.outline('#08060a'));
 }
 
 function stagJaw() {
@@ -265,10 +188,7 @@ function buildScene() {
 
 export function buildGallowwood() {
   const A = {
-    crow: [null, FIRE, ICE].map(el => [0, 1, 2].map(f => crow(f, el))),
-    husk: [husk(FIRE), husk(ICE)],
-    wraith: [0, 1, 2, 3].map(wraith),
-    lantern: [lantern(FIRE), lantern(ICE)],
+    crow: CHOIR.crow(), husk: CHOIR.husk(), wraith: CHOIR.wraith(), lantern: CHOIR.lantern(),
     head: stagHead(), jaw: stagJaw(), body: stagBody(),
     scene: buildScene(),
   };
@@ -294,7 +214,7 @@ export function buildGallowwood() {
         if (e.tell) r.tell(g, e.x, e.y + 2, e.tell);
       },
       wraith(g, e, r) {
-        put(g, A.wraith[Math.floor(e.t / 9) % 4], e.flash, e.x - 26, e.y - 30);
+        put(g, A.wraith[e.el][Math.floor(e.t / 9) % 4], e.flash, e.x - 26, e.y - 30);
         g.fillStyle = '#8d8069'; g.fillRect(Math.round(e.lx), Math.round(e.y) - 10, 1, Math.max(1, Math.round(e.ly - e.y)));
         put(g, A.lantern[e.el], 0, e.lx - 8, e.ly - 10);
         if (e.tell) r.tell(g, e.lx, e.ly + 3, e.tell);
